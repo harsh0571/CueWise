@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CueWise — AI Relationship Decision & Behavioral Cue Assistant
 
-## Getting Started
+CueWise is a mobile-first Next.js (App Router) application designed to help users make calm, grounded relationship decisions based on recurring behavioral cues rather than isolated moments or emotional assumptions.
 
-First, run the development server:
+## Key Capabilities
+- **Anonymous Relationship Profiles**: Track one or more relationships privately (`Crush`, `Talking Stage`, `Situationship`, `Committed Partner`) with tailored goals and one-click **Delete Profile & Wipe History**.
+- **Structured Cue Analysis (`gpt-5.4-mini` via Azure AI Foundry)**: Returns strict JSON-schema responses separating **Observed Facts vs. Assumptions**, **Green / Yellow / Red Flags**, **2–3 Plausible Interpretations**, **Clarifying Questions** when needed, and a **Recommended Next Step** with a copyable message draft.
+- **Multimodal & Voice Input**: Upload chat screenshots (base64 `image_url`, discarded after analysis by default unless toggled) or dictate voice notes using the browser Web Speech API.
+- **Timeline-Aware Pattern Memory**: Injects the profile's last 15 logged behavioral cues into every AI turn and automatically logs new extracted cues into PostgreSQL.
+- **Safety & Abuse Guardrail**: Detects signs of abuse, coercion, stalking, threats, or severe distress and switches immediately to a calm **Safety & Support Card** with crisis helpline resources.
 
+---
+
+## Local Setup
+
+### 1. Install Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env`:
+```bash
+cp .env.example .env
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Fill in your **PostgreSQL** connection string (Supabase, Neon, Azure Database for PostgreSQL, or local PostgreSQL) and **Azure AI Foundry** credentials:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+AZURE_OPENAI_ENDPOINT="https://your-resource-name.openai.azure.com/"
+AZURE_OPENAI_API_KEY="your-azure-openai-api-key"
+AZURE_OPENAI_DEPLOYMENT="gpt-5.4-mini"
+AZURE_OPENAI_API_VERSION="2025-04-01-preview"
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/cuewise?sslmode=require"
+```
 
-## Learn More
+#### Where to find your Azure AI Foundry values
+1. Open the [Azure AI Foundry portal](https://ai.azure.com/) and select your project/resource.
+2. Under **Models + endpoints** (or **Deployments**), deploy or locate your **`gpt-5.4-mini`** deployment and copy the **Deployment Name** into `AZURE_OPENAI_DEPLOYMENT`.
+3. From the deployment details / **Keys and Endpoint** section, copy the **Target URI / Endpoint base URL** (e.g., `https://<resource>.openai.azure.com/`) into `AZURE_OPENAI_ENDPOINT` and the **API Key** into `AZURE_OPENAI_API_KEY`.
+4. Ensure `AZURE_OPENAI_API_VERSION` matches a supported Structured Outputs version for your Azure deployment (such as `2025-04-01-preview`).
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Initialize PostgreSQL Schema with Prisma
+```bash
+npx prisma generate
+npx prisma db push
+```
+*(If you use a pooled connection string like Supabase PgBouncer for `DATABASE_URL`, uncomment `directUrl` in `prisma/schema.prisma` and set `DIRECT_URL` in `.env` before running `npx prisma db push`.)*
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4. Run the Development Server
+```bash
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure
+- `prisma/schema.prisma` — PostgreSQL models (`Profile`, `Message`, `CueEntry`) with native enums & cascading delete
+- `lib/schemas.ts` — Zod schemas & strict OpenAI `json_schema` definition
+- `lib/systemPrompt.ts` — Anti-sycophancy, grounding, and safety guardrail system prompt
+- `lib/ai.ts` — Azure AI Foundry (`AzureOpenAI`) client for `gpt-5.4-mini` with structured outputs & vision support
+- `lib/prisma.ts` — Prisma singleton and graceful DB error handler
+- `app/api/profiles/` — Profile CRUD + full history wipe endpoints
+- `app/api/chat/` — Context-aware multimodal chat endpoint
+- `app/api/cues/` — Chronological timeline & pattern summary endpoints
+- `components/` — `CueWiseApp`, `ProfileSwitcher`, `ChatInterface`, `CueAnalysisCard`, `ScreenshotUpload`, `TimelineView`, `SafetyBanner`

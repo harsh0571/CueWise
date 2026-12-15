@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // If using a pooled connection (e.g. Supabase PgBouncer), you can also set:
+  // directUrl = env("DIRECT_URL")
+}
+
+enum RelationshipStage {
+  CRUSH
+  TALKING_STAGE
+  SITUATIONSHIP
+  COMMITTED_PARTNER
+}
+
+enum UserGoal {
+  SEEK_CLARITY
+  SET_BOUNDARY
+  DECIDE_MOVE_ON
+  IMPROVE_COMMUNICATION
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum FlagType {
+  GREEN
+  YELLOW
+  RED
+}
+
+model Profile {
+  id        String            @id @default(cuid())
+  nickname  String
+  stage     RelationshipStage
+  goal      UserGoal
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  messages  Message[]
+  cues      CueEntry[]
+}
+
+model Message {
+  id           String      @id @default(cuid())
+  profileId    String
+  profile      Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  role         MessageRole
+  content      String      @db.Text
+  hasImage     Boolean     @default(false)
+  imageDataUri String?     @db.Text
+  analysisJson String?     @db.Text
+  createdAt    DateTime    @default(now())
+
+  @@index([profileId, createdAt])
+}
+
+model CueEntry {
+  id              String   @id @default(cuid())
+  profileId       String
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  sourceMessageId String?
+  summary         String   @db.Text
+  flagType        FlagType
+  category        String
+  occurredAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@index([profileId, occurredAt])
+}

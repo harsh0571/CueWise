@@ -1,0 +1,250 @@
+import { z } from "zod";
+
+export const RELATIONSHIP_STAGES = [
+  "CRUSH",
+  "TALKING_STAGE",
+  "SITUATIONSHIP",
+  "COMMITTED_PARTNER",
+] as const;
+
+export type RelationshipStageValue = (typeof RELATIONSHIP_STAGES)[number];
+
+export const STAGE_LABELS: Record<RelationshipStageValue, string> = {
+  CRUSH: "Crush",
+  TALKING_STAGE: "Talking Stage",
+  SITUATIONSHIP: "Situationship",
+  COMMITTED_PARTNER: "Committed Partner",
+};
+
+export const USER_GOALS = [
+  "SEEK_CLARITY",
+  "SET_BOUNDARY",
+  "DECIDE_MOVE_ON",
+  "IMPROVE_COMMUNICATION",
+] as const;
+
+export type UserGoalValue = (typeof USER_GOALS)[number];
+
+export const GOAL_LABELS: Record<UserGoalValue, string> = {
+  SEEK_CLARITY: "Seek Clarity",
+  SET_BOUNDARY: "Set a Boundary",
+  DECIDE_MOVE_ON: "Decide Whether to Move On",
+  IMPROVE_COMMUNICATION: "Improve Communication",
+};
+
+export const FLAG_TYPES = ["GREEN", "YELLOW", "RED"] as const;
+export type FlagTypeValue = (typeof FLAG_TYPES)[number];
+
+export const CUE_CATEGORIES = [
+  "Consistency",
+  "Communication",
+  "Boundaries",
+  "Effort",
+  "Respect",
+  "Accountability",
+  "Emotional Availability",
+  "Other",
+] as const;
+
+export const SafetyResourceSchema = z.object({
+  name: z.string(),
+  contact: z.string(),
+  description: z.string(),
+});
+
+export const SafetyGuidanceSchema = z.object({
+  headline: z.string(),
+  guidance: z.string(),
+  resources: z.array(SafetyResourceSchema),
+});
+
+export const InterpretationSchema = z.object({
+  title: z.string(),
+  explanation: z.string(),
+  likelihood: z.enum(["High", "Medium", "Low"]),
+});
+
+export const ExtractedCueSchema = z.object({
+  summary: z.string(),
+  flagType: z.enum(FLAG_TYPES),
+  category: z.string(),
+});
+
+export const CueWiseResponseSchema = z.object({
+  safetyTriggered: z.boolean(),
+  safetyGuidance: SafetyGuidanceSchema.nullable(),
+  clarifyingQuestions: z.array(z.string()).max(2),
+  factsVsAssumptions: z.object({
+    facts: z.array(z.string()),
+    assumptions: z.array(z.string()),
+  }),
+  signalBreakdown: z.object({
+    greenFlags: z.array(z.string()),
+    yellowFlags: z.array(z.string()),
+    redFlags: z.array(z.string()),
+  }),
+  plausibleInterpretations: z.array(InterpretationSchema),
+  recommendedNextStep: z.object({
+    action: z.string(),
+    rationale: z.string(),
+    suggestedMessageDraft: z.string().nullable(),
+  }),
+  extractedCue: ExtractedCueSchema.nullable(),
+  disclaimerNote: z.string(),
+});
+
+export type CueWiseResponse = z.infer<typeof CueWiseResponseSchema>;
+
+/**
+ * Strict JSON Schema passed to Azure AI Foundry (gpt-5.4-mini) via `response_format`.
+ * Every object defines `additionalProperties: false` and lists all properties in `required`.
+ */
+export const CUE_WISE_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "safetyTriggered",
+    "safetyGuidance",
+    "clarifyingQuestions",
+    "factsVsAssumptions",
+    "signalBreakdown",
+    "plausibleInterpretations",
+    "recommendedNextStep",
+    "extractedCue",
+    "disclaimerNote",
+  ],
+  properties: {
+    safetyTriggered: { type: "boolean" },
+    safetyGuidance: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["headline", "guidance", "resources"],
+          properties: {
+            headline: { type: "string" },
+            guidance: { type: "string" },
+            resources: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["name", "contact", "description"],
+                properties: {
+                  name: { type: "string" },
+                  contact: { type: "string" },
+                  description: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+    clarifyingQuestions: {
+      type: "array",
+      items: { type: "string" },
+    },
+    factsVsAssumptions: {
+      type: "object",
+      additionalProperties: false,
+      required: ["facts", "assumptions"],
+      properties: {
+        facts: { type: "array", items: { type: "string" } },
+        assumptions: { type: "array", items: { type: "string" } },
+      },
+    },
+    signalBreakdown: {
+      type: "object",
+      additionalProperties: false,
+      required: ["greenFlags", "yellowFlags", "redFlags"],
+      properties: {
+        greenFlags: { type: "array", items: { type: "string" } },
+        yellowFlags: { type: "array", items: { type: "string" } },
+        redFlags: { type: "array", items: { type: "string" } },
+      },
+    },
+    plausibleInterpretations: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "explanation", "likelihood"],
+        properties: {
+          title: { type: "string" },
+          explanation: { type: "string" },
+          likelihood: { type: "string", enum: ["High", "Medium", "Low"] },
+        },
+      },
+    },
+    recommendedNextStep: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action", "rationale", "suggestedMessageDraft"],
+      properties: {
+        action: { type: "string" },
+        rationale: { type: "string" },
+        suggestedMessageDraft: {
+          anyOf: [{ type: "null" }, { type: "string" }],
+        },
+      },
+    },
+    extractedCue: {
+      anyOf: [
+        { type: "null" },
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["summary", "flagType", "category"],
+          properties: {
+            summary: { type: "string" },
+            flagType: { type: "string", enum: ["GREEN", "YELLOW", "RED"] },
+            category: { type: "string" },
+          },
+        },
+      ],
+    },
+    disclaimerNote: { type: "string" },
+  },
+} as const;
+
+export const CreateProfileSchema = z.object({
+  nickname: z
+    .string()
+    .trim()
+    .min(1, "Please enter an anonymous nickname.")
+    .max(40, "Nickname must be 40 characters or fewer."),
+  stage: z.enum(RELATIONSHIP_STAGES),
+  goal: z.enum(USER_GOALS),
+});
+
+export const UpdateProfileSchema = CreateProfileSchema.partial().refine(
+  (data) =>
+    data.nickname !== undefined ||
+    data.stage !== undefined ||
+    data.goal !== undefined,
+  { message: "At least one field must be provided to update." }
+);
+
+export const ChatRequestSchema = z.object({
+  profileId: z.string().min(1, "Active profile ID is required."),
+  message: z.string().trim().max(4000, "Message is too long."),
+  imageDataUri: z
+    .string()
+    .regex(
+      /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/,
+      "Screenshot must be a valid base64 image data URI."
+    )
+    .max(8_000_000, "Screenshot payload exceeds the 8MB limit.")
+    .optional(),
+  persistImage: z.boolean().optional().default(false),
+});
+
+export const CreateCueSchema = z.object({
+  profileId: z.string().min(1),
+  summary: z.string().trim().min(3).max(500),
+  flagType: z.enum(FLAG_TYPES),
+  category: z.string().trim().min(2).max(50),
+  occurredAt: z.string().datetime().optional(),
+});
