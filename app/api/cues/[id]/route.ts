@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 import {
   getDatabaseErrorResponse,
   isDatabaseConfigured,
@@ -9,6 +10,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -22,7 +26,13 @@ export async function DELETE(
   const { id } = await context.params;
 
   try {
-    const existing = await prisma.cueEntry.findUnique({ where: { id } });
+    const existing = await prisma.cueEntry.findFirst({
+      where: {
+        id,
+        profile: { userId: auth.user.id },
+      },
+      select: { id: true },
+    });
     if (!existing) {
       return NextResponse.json({ error: "Cue entry not found." }, { status: 404 });
     }

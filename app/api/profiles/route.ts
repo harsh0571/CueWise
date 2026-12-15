@@ -1,9 +1,14 @@
 import { connection, NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { getDatabaseErrorResponse, isDatabaseConfigured, prisma } from "@/lib/prisma";
+import { getUserDailyUsage } from "@/lib/rateLimit";
 import { CreateProfileSchema } from "@/lib/schemas";
 
 export async function GET() {
   await connection();
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -17,19 +22,30 @@ export async function GET() {
   }
 
   try {
-    const profiles = await prisma.profile.findMany({
-      orderBy: { updatedAt: "desc" },
-      include: {
-        _count: {
-          select: {
-            messages: true,
-            cues: true,
+    const [profiles, rateLimit] = await Promise.all([
+      prisma.profile.findMany({
+        where: { userId: auth.user.id },
+        orderBy: { updatedAt: "desc" },
+        include: {
+          _count: {
+            select: {
+              messages: true,
+              cues: true,
+            },
           },
         },
-      },
-    });
+      }),
+      getUserDailyUsage(auth.user.id),
+    ]);
 
-    return NextResponse.json({ profiles });
+    return NextResponse.json({
+      profiles,
+      user: {
+        id: auth.user.id,
+        email: auth.user.email ?? null,
+      },
+      rateLimit,
+    });
   } catch (error) {
     const err = getDatabaseErrorResponse(error);
     return NextResponse.json({ ...err.body, profiles: [] }, { status: err.status });
@@ -37,6 +53,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -66,6 +85,7 @@ export async function POST(request: NextRequest) {
   try {
     const profile = await prisma.profile.create({
       data: {
+        userId: auth.user.id,
         nickname: parsed.data.nickname,
         stage: parsed.data.stage,
         goal: parsed.data.goal,

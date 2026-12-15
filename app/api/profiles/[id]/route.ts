@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { getDatabaseErrorResponse, isDatabaseConfigured, prisma } from "@/lib/prisma";
 import { CueWiseResponseSchema, UpdateProfileSchema } from "@/lib/schemas";
 
@@ -6,6 +7,9 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "PostgreSQL DATABASE_URL is not configured.", code: "DB_UNAVAILABLE" },
@@ -16,8 +20,8 @@ export async function GET(
   const { id } = await context.params;
 
   try {
-    const profile = await prisma.profile.findUnique({
-      where: { id },
+    const profile = await prisma.profile.findFirst({
+      where: { id, userId: auth.user.id },
       include: {
         messages: {
           orderBy: { createdAt: "asc" },
@@ -82,6 +86,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "PostgreSQL DATABASE_URL is not configured.", code: "DB_UNAVAILABLE" },
@@ -107,7 +114,9 @@ export async function PATCH(
   }
 
   try {
-    const existing = await prisma.profile.findUnique({ where: { id } });
+    const existing = await prisma.profile.findFirst({
+      where: { id, userId: auth.user.id },
+    });
     if (!existing) {
       return NextResponse.json({ error: "Profile not found." }, { status: 404 });
     }
@@ -133,6 +142,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       { error: "PostgreSQL DATABASE_URL is not configured.", code: "DB_UNAVAILABLE" },
@@ -143,7 +155,9 @@ export async function DELETE(
   const { id } = await context.params;
 
   try {
-    const existing = await prisma.profile.findUnique({ where: { id } });
+    const existing = await prisma.profile.findFirst({
+      where: { id, userId: auth.user.id },
+    });
     if (!existing) {
       return NextResponse.json({ error: "Profile not found." }, { status: 404 });
     }

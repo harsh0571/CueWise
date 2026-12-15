@@ -227,17 +227,28 @@ export const UpdateProfileSchema = CreateProfileSchema.partial().refine(
   { message: "At least one field must be provided to update." }
 );
 
+export const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024; // 4 MB
+
+const ALLOWED_IMAGE_DATA_URI_RE =
+  /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
+
+export function validateImageDataUri(dataUri: string): string | null {
+  const match = ALLOWED_IMAGE_DATA_URI_RE.exec(dataUri);
+  if (!match) {
+    return "Unsupported file type. Please upload a PNG, JPEG, WebP, or GIF image.";
+  }
+  const base64Payload = match[2];
+  const decodedBytes = Buffer.from(base64Payload, "base64").byteLength;
+  if (decodedBytes > MAX_SCREENSHOT_BYTES) {
+    return "Screenshot exceeds the 4 MB size limit. Please upload a smaller or cropped image.";
+  }
+  return null;
+}
+
 export const ChatRequestSchema = z.object({
   profileId: z.string().min(1, "Active profile ID is required."),
   message: z.string().trim().max(4000, "Message is too long."),
-  imageDataUri: z
-    .string()
-    .regex(
-      /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/,
-      "Screenshot must be a valid base64 image data URI."
-    )
-    .max(8_000_000, "Screenshot payload exceeds the 8MB limit.")
-    .optional(),
+  imageDataUri: z.string().max(7_000_000, "Screenshot exceeds the 4 MB limit.").optional(),
   persistImage: z.boolean().optional().default(false),
 });
 

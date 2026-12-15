@@ -36,6 +36,7 @@ enum FlagType {
 
 model Profile {
   id        String            @id @default(cuid())
+  userId    String            @default("legacy")
   nickname  String
   stage     RelationshipStage
   goal      UserGoal
@@ -43,6 +44,8 @@ model Profile {
   updatedAt DateTime          @updatedAt
   messages  Message[]
   cues      CueEntry[]
+
+  @@index([userId])
 }
 
 model Message {

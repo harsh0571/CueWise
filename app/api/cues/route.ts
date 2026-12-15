@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
 import {
   getDatabaseErrorResponse,
   isDatabaseConfigured,
@@ -7,6 +8,9 @@ import {
 import { CreateCueSchema } from "@/lib/schemas";
 
 export async function GET(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -27,6 +31,18 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const profile = await prisma.profile.findFirst({
+      where: { id: profileId, userId: auth.user.id },
+      select: { id: true },
+    });
+
+    if (!profile) {
+      return NextResponse.json(
+        { error: "Profile not found.", cues: [] },
+        { status: 404 }
+      );
+    }
+
     const cues = await prisma.cueEntry.findMany({
       where: { profileId },
       orderBy: { occurredAt: "desc" },
@@ -61,6 +77,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -87,8 +106,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const profile = await prisma.profile.findUnique({
-      where: { id: parsed.data.profileId },
+    const profile = await prisma.profile.findFirst({
+      where: { id: parsed.data.profileId, userId: auth.user.id },
+      select: { id: true },
     });
     if (!profile) {
       return NextResponse.json({ error: "Profile not found." }, { status: 404 });

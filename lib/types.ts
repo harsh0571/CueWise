@@ -50,9 +50,17 @@ export interface CueSummaryStats {
   topCategories: Array<{ category: string; count: number }>;
 }
 
+export interface DailyRateLimit {
+  limit: number;
+  used: number;
+  remaining: number;
+}
+
 export interface HealthStatus {
   dbConfigured: boolean;
+  supabaseConfigured: boolean;
   azureConfigured: boolean;
   azureMissing: string[];
   deployment: string;
+  dailyMessageLimit: number;
 }

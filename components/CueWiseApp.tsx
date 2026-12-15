@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Compass,
   Database,
   History,
   Loader2,
+  LogOut,
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
@@ -14,9 +16,11 @@ import type {
   RelationshipStageValue,
   UserGoalValue,
 } from "@/lib/schemas";
+import { createClient } from "@/lib/supabase/client";
 import type {
   ChatMessageItem,
   CueItem,
+  DailyRateLimit,
   HealthStatus,
   ProfileSummary,
 } from "@/lib/types";
@@ -25,7 +29,12 @@ import { ProfileSwitcher } from "./ProfileSwitcher";
 import { TimelineView } from "./TimelineView";
 
 export function CueWiseApp() {
+  const router = useRouter();
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [rateLimit, setRateLimit] = useState<DailyRateLimit | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
   const [profiles, setProfiles] = useState<ProfileSummary[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
@@ -36,24 +45,47 @@ export function CueWiseApp() {
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
-  const loadProfileDetails = useCallback(async (profileId: string) => {
-    setLoadingProfile(true);
+  const handleUnauthorized = useCallback(() => {
+    router.push("/login");
+    router.refresh();
+  }, [router]);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
     try {
-      const res = await fetch(`/api/profiles/${profileId}`);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to load profile history.");
-      }
-      setMessages(data.messages ?? []);
-      setCues(data.cues ?? []);
-    } catch (err) {
-      setDbError(
-        err instanceof Error ? err.message : "Could not load profile details."
-      );
+      const supabase = createClient();
+      await supabase.auth.signOut();
     } finally {
-      setLoadingProfile(false);
+      router.push("/login");
+      router.refresh();
     }
-  }, []);
+  };
+
+  const loadProfileDetails = useCallback(
+    async (profileId: string) => {
+      setLoadingProfile(true);
+      try {
+        const res = await fetch(`/api/profiles/${profileId}`);
+        if (res.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load profile history.");
+        }
+        setMessages(data.messages ?? []);
+        setCues(data.cues ?? []);
+      } catch (err) {
+        setDbError(
+          err instanceof Error ? err.message : "Could not load profile details."
+        );
+      } finally {
+        setLoadingProfile(false);
+      }
+    },
+    [handleUnauthorized]
+  );
 
   const loadInitialData = useCallback(async () => {
     try {
@@ -67,6 +99,11 @@ export function CueWiseApp() {
         setHealth(healthData);
       }
 
+      if (profilesRes.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
       const profilesData = await profilesRes.json();
       if (!profilesRes.ok) {
         setDbError(
@@ -78,12 +115,18 @@ export function CueWiseApp() {
       }
 
       setDbError(null);
+      setUserEmail(profilesData.user?.email ?? null);
+      setRateLimit(profilesData.rateLimit ?? null);
       const list: ProfileSummary[] = profilesData.profiles ?? [];
       setProfiles(list);
       if (list.length > 0) {
         const firstId = list[0].id;
         setActiveProfileId(firstId);
         const detailRes = await fetch(`/api/profiles/${firstId}`);
+        if (detailRes.status === 401) {
+          handleUnauthorized();
+          return;
+        }
         if (detailRes.ok) {
           const detailData = await detailRes.json();
           setMessages(detailData.messages ?? []);
@@ -99,7 +142,7 @@ export function CueWiseApp() {
     } finally {
       setLoadingInit(false);
     }
-  }, []);
+  }, [handleUnauthorized]);
 
   const handleRetryConnection = useCallback(() => {
     setLoadingInit(true);
@@ -122,6 +165,11 @@ export function CueWiseApp() {
           setHealth(healthData);
         }
 
+        if (profilesRes.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+
         const profilesData = await profilesRes.json();
         if (!active) return;
 
@@ -135,12 +183,18 @@ export function CueWiseApp() {
         }
 
         setDbError(null);
+        setUserEmail(profilesData.user?.email ?? null);
+        setRateLimit(profilesData.rateLimit ?? null);
         const list: ProfileSummary[] = profilesData.profiles ?? [];
         setProfiles(list);
         if (list.length > 0) {
           const firstId = list[0].id;
           setActiveProfileId(firstId);
           const detailRes = await fetch(`/api/profiles/${firstId}`);
+          if (active && detailRes.status === 401) {
+            handleUnauthorized();
+            return;
+          }
           if (active && detailRes.ok) {
             const detailData = await detailRes.json();
             setMessages(detailData.messages ?? []);
@@ -157,7 +211,7 @@ export function CueWiseApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [handleUnauthorized]);
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? null;
@@ -234,12 +288,17 @@ export function CueWiseApp() {
     userMessage,
     assistantMessage,
     cueAdded,
+    rateLimit: nextRateLimit,
   }: {
     userMessage: ChatMessageItem;
     assistantMessage: ChatMessageItem;
     cueAdded: boolean;
+    rateLimit?: DailyRateLimit;
   }) => {
     setMessages((prev) => [...prev, userMessage, assistantMessage]);
+    if (nextRateLimit) {
+      setRateLimit(nextRateLimit);
+    }
 
     if (cueAdded && activeProfileId) {
       const res = await fetch(`/api/cues?profileId=${activeProfileId}`);
@@ -255,25 +314,49 @@ export function CueWiseApp() {
       {/* Top Header */}
       <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#FAF9F6]/95 backdrop-blur-sm">
         <div className="mx-auto max-w-3xl px-4 py-3 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-xs">
                 <Compass className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-base font-bold tracking-tight text-slate-900">
                   CueWise
                 </h1>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 truncate">
                   Patterns over moments · Facts over assumptions
                 </p>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
-              Private
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {userEmail ? (
+                <span
+                  title={userEmail}
+                  className="hidden sm:inline-flex max-w-[160px] truncate rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                >
+                  {userEmail}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
+                  Private
+                </span>
+              )}
+
+              {userEmail && (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  title="Sign out"
+                  className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-stone-100 hover:text-slate-900 disabled:opacity-50 transition-colors"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {!dbError && (
@@ -400,6 +483,9 @@ export function CueWiseApp() {
           <ChatInterface
             profile={activeProfile}
             messages={messages}
+            rateLimit={rateLimit}
+            onRateLimitUpdate={setRateLimit}
+            onUnauthorized={handleUnauthorized}
             onMessageSent={handleMessageSent}
           />
         ) : (

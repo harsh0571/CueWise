@@ -11,7 +11,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { GOAL_LABELS, STAGE_LABELS } from "@/lib/schemas";
-import type { ChatMessageItem, ProfileSummary } from "@/lib/types";
+import type {
+  ChatMessageItem,
+  DailyRateLimit,
+  ProfileSummary,
+} from "@/lib/types";
 import { CueAnalysisCard } from "./CueAnalysisCard";
 import {
   ScreenshotPreviewBar,
@@ -48,10 +52,14 @@ type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 interface ChatInterfaceProps {
   profile: ProfileSummary;
   messages: ChatMessageItem[];
+  rateLimit: DailyRateLimit | null;
+  onRateLimitUpdate: (rateLimit: DailyRateLimit) => void;
+  onUnauthorized: () => void;
   onMessageSent: (payload: {
     userMessage: ChatMessageItem;
     assistantMessage: ChatMessageItem;
     cueAdded: boolean;
+    rateLimit?: DailyRateLimit;
   }) => void;
 }
 
@@ -64,6 +72,9 @@ const STARTER_PROMPTS = [
 export function ChatInterface({
   profile,
   messages,
+  rateLimit,
+  onRateLimitUpdate,
+  onUnauthorized,
   onMessageSent,
 }: ChatInterfaceProps) {
   const [input, setInput] = useState("");
@@ -172,6 +183,16 @@ export function ChatInterface({
       });
 
       const data = await response.json();
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      if (response.status === 429 && data.rateLimit) {
+        onRateLimitUpdate(data.rateLimit as DailyRateLimit);
+        throw new Error(
+          data.error || "Daily message limit reached. Please try again tomorrow."
+        );
+      }
       if (!response.ok) {
         throw new Error(data.error || "Unable to analyze message right now.");
       }
@@ -184,6 +205,7 @@ export function ChatInterface({
         userMessage: data.userMessage,
         assistantMessage: data.assistantMessage,
         cueAdded: Boolean(data.extractedCue),
+        rateLimit: data.rateLimit,
       });
     } catch (err) {
       setError(
@@ -383,7 +405,11 @@ export function ChatInterface({
           <button
             type="button"
             onClick={handleSend}
-            disabled={sending || (!input.trim() && !imageDataUri)}
+            disabled={
+              sending ||
+              rateLimit?.remaining === 0 ||
+              (!input.trim() && !imageDataUri)
+            }
             aria-label="Send message"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-40 transition-colors"
           >
@@ -394,6 +420,21 @@ export function ChatInterface({
             )}
           </button>
         </div>
+
+        {rateLimit && (
+          <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-400">
+            <span>Screenshots up to 4 MB · Voice input optional</span>
+            <span
+              className={
+                rateLimit.remaining <= 3
+                  ? "font-medium text-amber-700"
+                  : undefined
+              }
+            >
+              {rateLimit.remaining} / {rateLimit.limit} daily messages left
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

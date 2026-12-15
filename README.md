@@ -31,7 +31,10 @@ AZURE_OPENAI_ENDPOINT="https://your-resource-name.openai.azure.com/"
 AZURE_OPENAI_API_KEY="your-azure-openai-api-key"
 AZURE_OPENAI_DEPLOYMENT="gpt-5.4-mini"
 AZURE_OPENAI_API_VERSION="2025-04-01-preview"
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/cuewise?sslmode=require"
+NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/postgres?sslmode=require"
+DAILY_MESSAGE_LIMIT=20
 ```
 
 #### Where to find your Azure AI Foundry values

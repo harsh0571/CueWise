@@ -6,18 +6,24 @@ import {
   getAzureConfigStatus,
   summarizeAnalysisForHistory,
 } from "@/lib/ai";
+import { requireUser } from "@/lib/auth";
 import {
   getDatabaseErrorResponse,
   isDatabaseConfigured,
   prisma,
 } from "@/lib/prisma";
+import { getUserDailyUsage } from "@/lib/rateLimit";
 import {
   ChatRequestSchema,
+  validateImageDataUri,
   type RelationshipStageValue,
   type UserGoalValue,
 } from "@/lib/schemas";
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   if (!isDatabaseConfigured()) {
     return NextResponse.json(
       {
@@ -52,6 +58,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (imageDataUri) {
+    const imageError = validateImageDataUri(imageDataUri);
+    if (imageError) {
+      return NextResponse.json({ error: imageError }, { status: 400 });
+    }
+  }
+
   const azureStatus = getAzureConfigStatus();
   if (!azureStatus.configured) {
     return NextResponse.json(
@@ -65,8 +78,24 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const profile = await prisma.profile.findUnique({
-      where: { id: profileId },
+    const usage = await getUserDailyUsage(auth.user.id);
+    if (usage.used >= usage.limit) {
+      return NextResponse.json(
+        {
+          error: `You've reached your daily limit of ${usage.limit} messages. Your quota resets automatically over a rolling 24-hour window.`,
+          code: "RATE_LIMITED",
+          rateLimit: {
+            limit: usage.limit,
+            used: usage.used,
+            remaining: 0,
+          },
+        },
+        { status: 429 }
+      );
+    }
+
+    const profile = await prisma.profile.findFirst({
+      where: { id: profileId, userId: auth.user.id },
       include: {
         cues: {
           orderBy: { occurredAt: "desc" },
@@ -177,6 +206,11 @@ export async function POST(request: NextRequest) {
         createdAt: result.assistantMsg.createdAt,
       },
       extractedCue: result.createdCue,
+      rateLimit: {
+        limit: usage.limit,
+        used: usage.used + 1,
+        remaining: Math.max(0, usage.remaining - 1),
+      },
     });
   } catch (error) {
     if (error instanceof AzureConfigError) {

@@ -12,7 +12,14 @@ interface ScreenshotUploadProps {
   disabled?: boolean;
 }
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4 MB
+const ALLOWED_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+]);
 
 export function ScreenshotUploadButton({
   onImageChange,
@@ -25,14 +32,14 @@ export function ScreenshotUploadButton({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
       onError("Please choose a PNG, JPEG, WebP, or GIF screenshot.");
       event.target.value = "";
       return;
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      onError("Screenshot is larger than 5 MB. Please crop or choose a smaller image.");
+      onError("Screenshot is larger than 4 MB. Please crop or choose a smaller image.");
       event.target.value = "";
       return;
     }
