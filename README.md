@@ -33,7 +33,7 @@ AZURE_OPENAI_DEPLOYMENT="gpt-5.4-mini"
 AZURE_OPENAI_API_VERSION="2025-04-01-preview"
 NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/postgres?sslmode=require"
+DATABASE_URL="postgresql://postgres.USERNAME:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
 DAILY_MESSAGE_LIMIT=20
 ```
 
