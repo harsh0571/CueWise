@@ -1,17 +1,14 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
-  BookmarkCheck,
   CalendarRange,
   HeartHandshake,
   Lock,
-  MessageSquareHeart,
-  Scale,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { LandingDemo } from "./LandingDemo";
 
 export function LandingPage() {
   return (
@@ -118,93 +115,9 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Live-Style Preview Card */}
+              {/* Interactive Live Demo Playground + Try Your Own Moment */}
               <div className="lg:col-span-6">
-                <div className="rounded-3xl border border-rose-100 bg-white p-5 sm:p-6 shadow-xl shadow-rose-100/60 space-y-4">
-                  {/* Mock Card Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100/80 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-xs font-bold text-rose-600">
-                        A
-                      </span>
-                      <div>
-                        <p className="text-xs font-semibold text-[#2A161F]">
-                          Alex · Talking Stage
-                        </p>
-                        <p className="text-[11px] text-[#735562]">
-                          Goal: Seek Clarity
-                        </p>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                      <AlertTriangle className="h-3 w-3 text-amber-600" />
-                      YELLOW · Consistency
-                    </span>
-                  </div>
-
-                  {/* Sample Facts vs Assumptions */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#735562]">
-                      <Scale className="h-3.5 w-3.5 text-rose-500" />
-                      <span>Facts vs. Assumptions</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1">
-                        <p className="text-[11px] font-semibold text-[#2A161F]">
-                          Observed Facts
-                        </p>
-                        <p className="text-xs leading-relaxed text-[#735562]">
-                          Rescheduled Thursday dinner 2 hours prior without
-                          proposing a new day.
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1">
-                        <p className="text-[11px] font-semibold text-[#2A161F]">
-                          Assumptions to Check
-                        </p>
-                        <p className="text-xs leading-relaxed text-[#735562]">
-                          &ldquo;They&apos;re pulling away or quietly losing
-                          interest.&rdquo;
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Sample Plausible Interpretation */}
-                  <div className="rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#2A161F]">
-                        Low planning bandwidth vs. low priority
-                      </span>
-                      <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                        Medium likelihood
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#735562]">
-                      One cancellation can reflect a hectic week, though leaving
-                      the reschedule open puts the effort back on you.
-                    </p>
-                  </div>
-
-                  {/* Sample Suggested Message Draft */}
-                  <div className="rounded-2xl border border-rose-200/80 bg-pink-50/70 p-3.5 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-rose-800">
-                      <MessageSquareHeart className="h-3.5 w-3.5 text-rose-600" />
-                      <span>Suggested Message Draft</span>
-                    </div>
-                    <p className="text-xs sm:text-[13px] italic leading-relaxed text-[#2A161F]">
-                      &ldquo;No worries about tonight! Let me know which evening
-                      next week actually works best for you.&rdquo;
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#735562]">
-                    <BookmarkCheck className="h-3.5 w-3.5 text-rose-500" />
-                    <span>
-                      Automatically logged to Alex&apos;s pattern timeline
-                    </span>
-                  </div>
-                </div>
+                <LandingDemo />
               </div>
             </div>
           </div>

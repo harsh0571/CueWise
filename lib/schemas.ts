@@ -264,3 +264,26 @@ export const CreateCueSchema = z.object({
   category: z.string().trim().min(2).max(50),
   occurredAt: z.string().datetime().optional(),
 });
+
+export const PatternInsightRequestSchema = z.object({
+  profileId: z.string().min(1, "Active profile ID is required."),
+});
+
+export const PatternInsightSchema = z.object({
+  patternSummary: z.string(),
+  mirrorInsight: z.string(),
+  weeklyFocus: z.string(),
+});
+
+export type PatternInsightResponse = z.infer<typeof PatternInsightSchema>;
+
+export const PATTERN_INSIGHT_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["patternSummary", "mirrorInsight", "weeklyFocus"],
+  properties: {
+    patternSummary: { type: "string" },
+    mirrorInsight: { type: "string" },
+    weeklyFocus: { type: "string" },
+  },
+} as const;

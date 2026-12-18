@@ -25,6 +25,7 @@ import type {
 } from "@/lib/types";
 import { ChatInterface } from "./ChatInterface";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 import { TimelineView } from "./TimelineView";
 
@@ -34,6 +35,7 @@ export function CueWiseApp() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [rateLimit, setRateLimit] = useState<DailyRateLimit | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [pendingDraft, setPendingDraft] = useState<string>("");
 
   const [profiles, setProfiles] = useState<ProfileSummary[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
@@ -185,6 +187,17 @@ export function CueWiseApp() {
         setDbError(null);
         setUserEmail(profilesData.user?.email ?? null);
         setRateLimit(profilesData.rateLimit ?? null);
+        try {
+          const savedDraft = window.sessionStorage.getItem(
+            PENDING_DRAFT_STORAGE_KEY
+          );
+          if (savedDraft?.trim()) {
+            setPendingDraft(savedDraft);
+            window.sessionStorage.removeItem(PENDING_DRAFT_STORAGE_KEY);
+          }
+        } catch {
+          // Ignore storage access errors
+        }
         const list: ProfileSummary[] = profilesData.profiles ?? [];
         setProfiles(list);
         if (list.length > 0) {
@@ -479,9 +492,12 @@ export function CueWiseApp() {
           </div>
         ) : activeTab === "chat" ? (
           <ChatInterface
+            key={activeProfile.id}
             profile={activeProfile}
             messages={messages}
             rateLimit={rateLimit}
+            initialDraft={pendingDraft}
+            onDraftConsumed={() => setPendingDraft("")}
             onRateLimitUpdate={setRateLimit}
             onUnauthorized={handleUnauthorized}
             onMessageSent={handleMessageSent}
@@ -495,6 +511,7 @@ export function CueWiseApp() {
             onCueDeleted={(cueId) =>
               setCues((prev) => prev.filter((c) => c.id !== cueId))
             }
+            onUnauthorized={handleUnauthorized}
           />
         )}
       </main>

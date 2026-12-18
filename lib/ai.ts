@@ -3,11 +3,19 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 import {
   CUE_WISE_JSON_SCHEMA,
   CueWiseResponseSchema,
+  GOAL_LABELS,
+  PATTERN_INSIGHT_JSON_SCHEMA,
+  PatternInsightSchema,
+  STAGE_LABELS,
   type CueWiseResponse,
+  type PatternInsightResponse,
+  type RelationshipStageValue,
+  type UserGoalValue,
 } from "./schemas";
 import {
   buildCueWiseSystemPrompt,
   type ProfilePromptContext,
+  type TimelineCueContext,
 } from "./systemPrompt";
 
 export interface AzureConfigStatus {
@@ -126,9 +134,7 @@ export function normalizeAzureEndpoint(rawEndpoint: string): {
   }
 }
 
-export async function analyzeBehavioralCue(
-  input: AnalyzeCueInput
-): Promise<CueWiseResponse> {
+function createAzureClient(): { client: OpenAI; deployment: string } {
   const configStatus = getAzureConfigStatus();
   if (!configStatus.configured) {
     throw new AzureConfigError(configStatus.missing);
@@ -168,6 +174,14 @@ export async function analyzeBehavioralCue(
             deployment,
             apiVersion,
           });
+
+  return { client, deployment };
+}
+
+export async function analyzeBehavioralCue(
+  input: AnalyzeCueInput
+): Promise<CueWiseResponse> {
+  const { client, deployment } = createAzureClient();
 
   const systemPrompt = buildCueWiseSystemPrompt(input.profileContext);
 
@@ -259,4 +273,97 @@ export function summarizeAnalysisForHistory(
   const facts = analysis.factsVsAssumptions.facts.slice(0, 2).join("; ");
   const next = analysis.recommendedNextStep.action;
   return `Facts noted: ${facts || "See structured card"}. Recommended next step: ${next}`;
+}
+
+export interface GeneratePatternInsightInput {
+  nickname: string;
+  stage: RelationshipStageValue;
+  goal: UserGoalValue;
+  cues: TimelineCueContext[];
+  userMessages: Array<{ content: string; createdAt: Date }>;
+}
+
+export async function generatePatternInsight(
+  input: GeneratePatternInsightInput
+): Promise<PatternInsightResponse> {
+  const { client, deployment } = createAzureClient();
+
+  const stageLabel = STAGE_LABELS[input.stage] ?? input.stage;
+  const goalLabel = GOAL_LABELS[input.goal] ?? input.goal;
+
+  const cueLines = input.cues
+    .map((cue, idx) => {
+      const dateStr = cue.occurredAt.toISOString().split("T")[0];
+      return `${idx + 1}. [${dateStr}] [${cue.flagType}] (${cue.category}) ${cue.summary}`;
+    })
+    .join("\n");
+
+  const userMessageLines =
+    input.userMessages.length === 0
+      ? "No user chat messages recorded yet (cues were logged manually)."
+      : input.userMessages
+          .map((msg, idx) => {
+            const dateStr = msg.createdAt.toISOString().split("T")[0];
+            return `${idx + 1}. [${dateStr}] "${msg.content.slice(0, 350)}"`;
+          })
+          .join("\n");
+
+  const systemPrompt = `You are CueWise, a calm, grounded AI relationship pattern and self-reflection assistant.
+
+TASK
+Analyze a user's logged behavioral timeline and recent reflections for one relationship profile, and return a concise, grounded JSON synthesis with three fields:
+1. "patternSummary" (2-3 sentences): Summarize what is actually repeating or shifting over time in the other person's behavior. Stay strictly grounded in the logged facts (consistency, follow-through, communication, boundaries) without dramatizing or inventing motives.
+2. "mirrorInsight" (2-3 sentences): "Your Pattern (Mirror Mode)" — offer a warm, honest, non-judgmental reflection on the USER's own habits across these entries and messages (for example: rushing to worst-case assumptions during delays, over-apologizing when setting boundaries, seeking reassurance instead of asking directly, or communicating steadily after pausing). Never scold or diagnose; speak like a wise, caring friend.
+3. "weeklyFocus" (1 concrete sentence): One practical habit, boundary, or mindset for the user to practice this week aligned with their goal.
+
+Return ONLY valid JSON matching the PatternInsightResponse schema.`;
+
+  const userPrompt = `PROFILE CONTEXT
+- Nickname: ${input.nickname}
+- Stage: ${stageLabel}
+- Goal: ${goalLabel}
+
+LOGGED BEHAVIORAL CUES (newest first, up to 20):
+${cueLines}
+
+RECENT USER MESSAGES (newest first, up to 10):
+${userMessageLines}`;
+
+  const completion = await client.chat.completions.create({
+    model: deployment,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    max_completion_tokens: 900,
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "pattern_mirror_insight",
+        strict: true,
+        schema: PATTERN_INSIGHT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      },
+    },
+  });
+
+  const choice = completion.choices[0];
+  const rawContent = choice?.message?.content;
+
+  if (!rawContent) {
+    const refusal = choice?.message?.refusal;
+    throw new Error(
+      refusal
+        ? `Model refused to generate pattern insight: ${refusal}`
+        : "Azure AI Foundry returned an empty insight response."
+    );
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawContent);
+  } catch {
+    throw new Error("Azure AI Foundry returned invalid JSON for pattern insight.");
+  }
+
+  return PatternInsightSchema.parse(parsedJson);
 }

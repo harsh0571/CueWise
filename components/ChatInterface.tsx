@@ -59,6 +59,8 @@ interface ChatInterfaceProps {
   profile: ProfileSummary;
   messages: ChatMessageItem[];
   rateLimit: DailyRateLimit | null;
+  initialDraft?: string;
+  onDraftConsumed?: () => void;
   onRateLimitUpdate: (rateLimit: DailyRateLimit) => void;
   onUnauthorized: () => void;
   onMessageSent: (payload: {
@@ -111,11 +113,13 @@ export function ChatInterface({
   profile,
   messages,
   rateLimit,
+  initialDraft,
+  onDraftConsumed,
   onRateLimitUpdate,
   onUnauthorized,
   onMessageSent,
 }: ChatInterfaceProps) {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => initialDraft ?? "");
   const [imageDataUri, setImageDataUri] = useState<string | null>(null);
   const [persistImage, setPersistImage] = useState(false);
   const [sending, setSending] = useState(false);
@@ -242,6 +246,7 @@ export function ChatInterface({
       setInput("");
       setImageDataUri(null);
       setPersistImage(false);
+      onDraftConsumed?.();
 
       onMessageSent({
         userMessage: data.userMessage,

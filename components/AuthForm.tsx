@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -11,9 +11,11 @@ import {
   Lock,
   Mail,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -38,6 +40,20 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
+
+  const hasPendingDraft = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return Boolean(
+          window.sessionStorage.getItem(PENDING_DRAFT_STORAGE_KEY)?.trim()
+        );
+      } catch {
+        return false;
+      }
+    },
+    () => false
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,6 +179,17 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                 : "Sign in to revisit your relationship profiles and behavioral pattern timeline."}
             </p>
           </div>
+
+          {hasPendingDraft && (
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+              <span>
+                {isSignup
+                  ? "Create a free private account to analyze your moment — your draft is saved."
+                  : "Sign in to analyze your saved moment — your draft is ready."}
+              </span>
+            </div>
+          )}
 
           {!supabaseConfigured && (
             <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
