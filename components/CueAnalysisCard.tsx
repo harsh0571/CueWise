@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  AlertOctagon,
   AlertTriangle,
   BookmarkCheck,
   Check,
@@ -11,7 +12,6 @@ import {
   HelpCircle,
   MessageSquareQuote,
   Scale,
-  ShieldAlert,
 } from "lucide-react";
 import type { CueWiseResponse } from "@/lib/schemas";
 import { SafetyBanner } from "./SafetyBanner";
@@ -22,15 +22,15 @@ interface CueAnalysisCardProps {
 }
 
 const LIKELIHOOD_STYLES: Record<"High" | "Medium" | "Low", string> = {
-  High: "bg-teal-50 text-teal-800 border-teal-200",
-  Medium: "bg-stone-100 text-slate-700 border-stone-200",
-  Low: "bg-stone-50 text-slate-500 border-stone-200",
+  High: "bg-rose-50 text-rose-700 border-rose-200",
+  Medium: "bg-[#FFFBFB] text-[#735562] border-rose-100",
+  Low: "bg-[#FFFBFB] text-[#735562]/80 border-rose-100/80",
 };
 
 const FLAG_STYLES = {
   GREEN: "bg-emerald-50 text-emerald-800 border-emerald-200",
   YELLOW: "bg-amber-50 text-amber-800 border-amber-200",
-  RED: "bg-rose-50 text-rose-800 border-rose-200",
+  RED: "bg-red-50 text-red-800 border-red-300",
 };
 
 export function CueAnalysisCard({
@@ -64,11 +64,11 @@ export function CueAnalysisCard({
     analysis.signalBreakdown.redFlags.length > 0;
 
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 shadow-sm space-y-4 text-slate-800">
+    <div className="rounded-2xl border border-rose-100 bg-white p-4 sm:p-5 shadow-sm shadow-rose-100/40 space-y-4 text-[#2A161F]">
       {/* 1. Clarifying Check */}
       {analysis.clarifyingQuestions.length > 0 && (
-        <section className="rounded-xl border border-teal-200/80 bg-teal-50/60 p-3.5 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-800">
+        <section className="rounded-xl border border-rose-200/80 bg-rose-50/70 p-3.5 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
             <HelpCircle className="h-4 w-4 shrink-0" />
             <span>Clarifying Check</span>
           </div>
@@ -76,14 +76,14 @@ export function CueAnalysisCard({
             {analysis.clarifyingQuestions.map((q, idx) => (
               <li
                 key={idx}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-sm text-slate-700"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-sm text-[#2A161F]"
               >
                 <span>{q}</span>
                 {onUseClarifyingPrompt && (
                   <button
                     type="button"
                     onClick={() => onUseClarifyingPrompt(`To clarify: `)}
-                    className="self-start shrink-0 rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors"
+                    className="self-start shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                   >
                     Answer this
                   </button>
@@ -96,40 +96,40 @@ export function CueAnalysisCard({
 
       {/* 2. Facts vs. Assumptions */}
       <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-          <Scale className="h-4 w-4 text-slate-600" />
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#735562]">
+          <Scale className="h-4 w-4 text-rose-500" />
           <span>Facts vs. Assumptions</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-slate-700">
+          <div className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1.5">
+            <p className="text-xs font-semibold text-[#2A161F]">
               Observed Facts
             </p>
             {analysis.factsVsAssumptions.facts.length > 0 ? (
-              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-slate-700 list-disc pl-4">
+              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-[#2A161F] list-disc pl-4">
                 {analysis.factsVsAssumptions.facts.map((fact, idx) => (
                   <li key={idx}>{fact}</li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#735562]">
                 No specific factual events listed yet.
               </p>
             )}
           </div>
 
-          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-slate-700">
+          <div className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1.5">
+            <p className="text-xs font-semibold text-[#2A161F]">
               Assumptions / Interpretations to Check
             </p>
             {analysis.factsVsAssumptions.assumptions.length > 0 ? (
-              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-slate-600 list-disc pl-4">
+              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-[#735562] list-disc pl-4">
                 {analysis.factsVsAssumptions.assumptions.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#735562]">
                 No unverified assumptions flagged.
               </p>
             )}
@@ -137,10 +137,10 @@ export function CueAnalysisCard({
         </div>
       </section>
 
-      {/* 3. Signal Breakdown */}
+      {/* 3. Signal Breakdown (Distinct Flag Semantics) */}
       {hasSignals && (
         <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#735562]">
             Signal Breakdown
           </p>
           <div className="space-y-2">
@@ -177,9 +177,9 @@ export function CueAnalysisCard({
                 {analysis.signalBreakdown.redFlags.map((flag, idx) => (
                   <span
                     key={`r-${idx}`}
-                    className="inline-flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs text-rose-900"
+                    className="inline-flex items-start gap-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800"
                   >
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                    <AlertOctagon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
                     <span>{flag}</span>
                   </span>
                 ))}
@@ -192,17 +192,17 @@ export function CueAnalysisCard({
       {/* 4. Plausible Interpretations */}
       {analysis.plausibleInterpretations.length > 0 && (
         <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#735562]">
             Plausible Interpretations
           </p>
           <div className="space-y-2">
             {analysis.plausibleInterpretations.map((interp, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-stone-200 bg-stone-50/40 p-3 space-y-1"
+                className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-slate-900">
+                  <span className="text-sm font-semibold text-[#2A161F]">
                     {interp.title}
                   </span>
                   <span
@@ -211,7 +211,7 @@ export function CueAnalysisCard({
                     {interp.likelihood} likelihood
                   </span>
                 </div>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600">
+                <p className="text-xs sm:text-[13px] leading-relaxed text-[#735562]">
                   {interp.explanation}
                 </p>
               </div>
@@ -221,23 +221,23 @@ export function CueAnalysisCard({
       )}
 
       {/* 5. Recommended Next Step */}
-      <section className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-700">
-          <Compass className="h-4 w-4 text-teal-700" />
+      <section className="rounded-xl border border-rose-100 bg-rose-50/40 p-3.5 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
+          <Compass className="h-4 w-4 text-rose-600" />
           <span>Recommended Next Step</span>
         </div>
-        <p className="text-sm font-semibold text-slate-900">
+        <p className="text-sm font-semibold text-[#2A161F]">
           {analysis.recommendedNextStep.action}
         </p>
-        <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600">
+        <p className="text-xs sm:text-[13px] leading-relaxed text-[#735562]">
           {analysis.recommendedNextStep.rationale}
         </p>
 
         {analysis.recommendedNextStep.suggestedMessageDraft && (
-          <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-2">
+          <div className="rounded-xl border border-rose-200/80 bg-pink-50/70 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <MessageSquareQuote className="h-3.5 w-3.5 text-teal-700" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800">
+                <MessageSquareQuote className="h-3.5 w-3.5 text-rose-600" />
                 Suggested Message Draft
               </span>
               <button
@@ -247,7 +247,7 @@ export function CueAnalysisCard({
                     analysis.recommendedNextStep.suggestedMessageDraft!
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-stone-100 transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors"
               >
                 {copied ? (
                   <>
@@ -262,7 +262,7 @@ export function CueAnalysisCard({
                 )}
               </button>
             </div>
-            <p className="text-sm italic leading-relaxed text-slate-800">
+            <p className="text-sm italic leading-relaxed text-[#2A161F]">
               &ldquo;{analysis.recommendedNextStep.suggestedMessageDraft}&rdquo;
             </p>
           </div>
@@ -270,11 +270,11 @@ export function CueAnalysisCard({
       </section>
 
       {/* Footer: Logged Cue & Disclaimer */}
-      <div className="flex flex-col gap-2 border-t border-stone-100 pt-2.5">
+      <div className="flex flex-col gap-2 border-t border-rose-100/80 pt-2.5">
         {analysis.extractedCue && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-              <BookmarkCheck className="h-3.5 w-3.5 text-teal-700" />
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#735562]">
+            <span className="inline-flex items-center gap-1 font-medium text-[#2A161F]">
+              <BookmarkCheck className="h-3.5 w-3.5 text-rose-600" />
               Logged to Timeline:
             </span>
             <span
@@ -282,12 +282,12 @@ export function CueAnalysisCard({
             >
               {analysis.extractedCue.flagType} · {analysis.extractedCue.category}
             </span>
-            <span className="text-slate-600">
+            <span className="text-[#735562]">
               {analysis.extractedCue.summary}
             </span>
           </div>
         )}
-        <p className="text-[11px] leading-relaxed text-slate-400">
+        <p className="text-[11px] leading-relaxed text-[#735562]/80">
           {analysis.disclaimerNote}
         </p>
       </div>

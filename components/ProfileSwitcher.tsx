@@ -129,43 +129,43 @@ export function ProfileSwitcher({
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             disabled={disabled}
-            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-left shadow-xs hover:bg-stone-50 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-100 bg-white px-3 py-2 text-left shadow-xs hover:bg-rose-50/40 disabled:opacity-50 transition-colors"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
               <UserRound className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               {activeProfile ? (
                 <div className="flex items-center gap-2">
-                  <span className="max-w-[130px] sm:max-w-[180px] truncate text-sm font-semibold text-slate-900">
+                  <span className="max-w-[130px] sm:max-w-[180px] truncate text-sm font-semibold text-[#2A161F]">
                     {activeProfile.nickname}
                   </span>
-                  <span className="hidden sm:inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                  <span className="hidden sm:inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
                     {STAGE_LABELS[activeProfile.stage]}
                   </span>
                 </div>
               ) : (
-                <span className="text-sm font-medium text-slate-600">
+                <span className="text-sm font-medium text-[#735562]">
                   Select or create profile
                 </span>
               )}
               {activeProfile && (
-                <p className="text-[11px] text-slate-500 truncate">
+                <p className="text-[11px] text-[#735562] truncate">
                   Goal: {GOAL_LABELS[activeProfile.goal]}
                 </p>
               )}
             </div>
-            <ChevronDown className="h-4 w-4 text-slate-400" />
+            <ChevronDown className="h-4 w-4 text-[#735562]" />
           </button>
 
           {menuOpen && (
-            <div className="absolute left-0 z-30 mt-2 w-72 rounded-2xl border border-stone-200 bg-white p-2 shadow-lg">
-              <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="absolute left-0 z-30 mt-2 w-72 rounded-2xl border border-rose-100 bg-white p-2 shadow-lg shadow-rose-100/50">
+              <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#735562]/80">
                 Anonymous Profiles
               </div>
               <div className="max-h-56 overflow-y-auto space-y-1">
                 {profiles.length === 0 ? (
-                  <p className="px-2.5 py-2 text-xs text-slate-500">
+                  <p className="px-2.5 py-2 text-xs text-[#735562]">
                     No profiles yet. Create one to start tracking cues.
                   </p>
                 ) : (
@@ -181,19 +181,19 @@ export function ProfileSwitcher({
                         }}
                         className={`w-full rounded-xl px-2.5 py-2 text-left transition-colors ${
                           isActive
-                            ? "bg-teal-50 text-teal-900"
-                            : "hover:bg-stone-50 text-slate-700"
+                            ? "bg-rose-50 text-rose-900"
+                            : "hover:bg-rose-50/50 text-[#2A161F]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold truncate">
                             {p.nickname}
                           </span>
-                          <span className="text-[11px] text-slate-500 shrink-0">
+                          <span className="text-[11px] text-[#735562] shrink-0">
                             {STAGE_LABELS[p.stage]}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-[11px] text-[#735562] truncate">
                           {GOAL_LABELS[p.goal]}
                         </p>
                       </button>
@@ -202,11 +202,11 @@ export function ProfileSwitcher({
                 )}
               </div>
 
-              <div className="mt-2 border-t border-stone-100 pt-2 space-y-1">
+              <div className="mt-2 border-t border-rose-100 pt-2 space-y-1">
                 <button
                   type="button"
                   onClick={openCreateModal}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
                 >
                   <Plus className="h-4 w-4" />
                   New Anonymous Profile
@@ -216,7 +216,7 @@ export function ProfileSwitcher({
                     <button
                       type="button"
                       onClick={openEditModal}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-stone-100 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-[#2A161F] hover:bg-rose-50/60 transition-colors"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Edit Stage / Goal
@@ -227,7 +227,7 @@ export function ProfileSwitcher({
                         setMenuOpen(false);
                         setConfirmDeleteOpen(true);
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete Profile &amp; Wipe History
@@ -244,7 +244,7 @@ export function ProfileSwitcher({
             type="button"
             onClick={openCreateModal}
             disabled={disabled}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-2 text-xs font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>New Profile</span>
@@ -256,7 +256,7 @@ export function ProfileSwitcher({
               onClick={() => setConfirmDeleteOpen(true)}
               disabled={disabled}
               title="Delete Profile & Wipe History"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-2.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-2.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span className="hidden md:inline">Wipe History</span>
@@ -271,14 +271,14 @@ export function ProfileSwitcher({
         createPortal(
           <div
             onClick={() => setModalMode(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A161F]/40 p-4 backdrop-blur-xs"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-xl"
+              className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-5 sm:p-6 shadow-xl"
             >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-[#2A161F]">
                 {modalMode === "create"
                   ? "Create Anonymous Profile"
                   : "Update Relationship Context"}
@@ -286,18 +286,18 @@ export function ProfileSwitcher({
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-stone-100 hover:text-slate-700"
+                className="rounded-lg p-1 text-[#735562] hover:bg-rose-50 hover:text-[#2A161F]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#735562]">
               Use an alias or initials (e.g., &ldquo;Alex&rdquo; or &ldquo;Crush #1&rdquo;) to keep things private.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-[#2A161F]">
                   Anonymous Nickname
                 </label>
                 <input
@@ -306,12 +306,12 @@ export function ProfileSwitcher({
                   onChange={(e) => setNickname(e.target.value)}
                   placeholder="e.g., Alex or Crush #1"
                   maxLength={40}
-                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-[#2A161F]">
                   Relationship Stage
                 </label>
                 <select
@@ -319,7 +319,7 @@ export function ProfileSwitcher({
                   onChange={(e) =>
                     setStage(e.target.value as RelationshipStageValue)
                   }
-                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                 >
                   {RELATIONSHIP_STAGES.map((s) => (
                     <option key={s} value={s}>
@@ -330,13 +330,13 @@ export function ProfileSwitcher({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-[#2A161F]">
                   Your Current Goal
                 </label>
                 <select
                   value={goal}
                   onChange={(e) => setGoal(e.target.value as UserGoalValue)}
-                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                 >
                   {USER_GOALS.map((g) => (
                     <option key={g} value={g}>
@@ -347,7 +347,7 @@ export function ProfileSwitcher({
               </div>
 
               {formError && (
-                <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
                   {formError}
                 </p>
               )}
@@ -356,14 +356,14 @@ export function ProfileSwitcher({
                 <button
                   type="button"
                   onClick={() => setModalMode(null)}
-                  className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-stone-50"
+                  className="rounded-xl border border-rose-100 px-3.5 py-2 text-xs font-medium text-[#735562] hover:bg-rose-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                  className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 disabled:opacity-50"
                 >
                   {submitting
                     ? "Saving..."
@@ -385,19 +385,19 @@ export function ProfileSwitcher({
         createPortal(
           <div
             onClick={() => !submitting && setConfirmDeleteOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A161F]/40 p-4 backdrop-blur-xs"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl border border-rose-200 bg-white p-5 shadow-xl space-y-4"
+              className="w-full max-w-sm rounded-3xl border border-red-200 bg-white p-5 shadow-xl space-y-4"
             >
             <div className="space-y-1.5">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-[#2A161F]">
                 Delete Profile &amp; Wipe History?
               </h2>
-              <p className="text-xs leading-relaxed text-slate-600">
+              <p className="text-xs leading-relaxed text-[#735562]">
                 This will permanently delete{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-[#2A161F]">
                   {activeProfile.nickname}
                 </span>
                 , all chat messages, and all logged behavioral cues from the
@@ -409,7 +409,7 @@ export function ProfileSwitcher({
                 type="button"
                 onClick={() => setConfirmDeleteOpen(false)}
                 disabled={submitting}
-                className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-stone-50"
+                className="rounded-xl border border-rose-100 px-3.5 py-2 text-xs font-medium text-[#735562] hover:bg-rose-50"
               >
                 Keep Profile
               </button>
@@ -417,7 +417,7 @@ export function ProfileSwitcher({
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={submitting}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {submitting ? "Wiping..." : "Delete & Wipe"}
               </button>

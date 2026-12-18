@@ -73,7 +73,7 @@ export function ScreenshotUploadButton({
         disabled={disabled}
         title="Upload chat screenshot"
         aria-label="Upload chat screenshot"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-slate-600 hover:bg-stone-100 hover:text-slate-900 disabled:opacity-50 transition-colors"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-white text-[#735562] hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 transition-colors"
       >
         <ImagePlus className="h-4 w-4" />
       </button>
@@ -90,26 +90,26 @@ export function ScreenshotPreviewBar({
   if (!imageDataUri) return null;
 
   return (
-    <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+    <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2">
       <div className="flex items-center gap-2.5 min-w-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageDataUri}
           alt="Selected chat screenshot preview"
-          className="h-11 w-11 shrink-0 rounded-lg border border-stone-200 object-cover"
+          className="h-11 w-11 shrink-0 rounded-lg border border-rose-200 object-cover"
         />
         <div className="min-w-0 space-y-0.5">
-          <p className="text-xs font-medium text-slate-800 truncate">
+          <p className="text-xs font-medium text-[#2A161F] truncate">
             Screenshot attached for analysis
           </p>
-          <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-1.5 text-[11px] text-[#735562] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={persistImage}
               onChange={(e) => onPersistToggle(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-stone-300 text-teal-700 focus:ring-teal-600"
+              className="h-3.5 w-3.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500"
             />
-            <Lock className="h-3 w-3 text-slate-400" />
+            <Lock className="h-3 w-3 text-[#735562]" />
             <span>Save image in chat history (off by default)</span>
           </label>
         </div>
@@ -118,7 +118,7 @@ export function ScreenshotPreviewBar({
         type="button"
         onClick={() => onImageChange(null)}
         aria-label="Remove screenshot"
-        className="rounded-lg p-1.5 text-slate-400 hover:bg-stone-200/70 hover:text-slate-700 transition-colors"
+        className="rounded-lg p-1.5 text-[#735562] hover:bg-rose-100 hover:text-[#2A161F] transition-colors"
       >
         <X className="h-4 w-4" />
       </button>

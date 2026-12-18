@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  Compass,
   Database,
   History,
   Loader2,
@@ -25,6 +24,7 @@ import type {
   ProfileSummary,
 } from "@/lib/types";
 import { ChatInterface } from "./ChatInterface";
+import { CueWiseLogo } from "./CueWiseLogo";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 import { TimelineView } from "./TimelineView";
 
@@ -310,20 +310,18 @@ export function CueWiseApp() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FAF9F6] text-slate-900">
+    <div className="min-h-dvh flex flex-col bg-[#FFFBFB] text-[#2A161F]">
       {/* Top Header */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-[#FAF9F6]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-rose-100 bg-[#FFFBFB]/90 backdrop-blur-md">
         <div className="mx-auto max-w-3xl px-4 py-3 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-xs">
-                <Compass className="h-5 w-5" />
-              </div>
+              <CueWiseLogo size="md" />
               <div className="min-w-0">
-                <h1 className="text-base font-bold tracking-tight text-slate-900">
+                <h1 className="text-base font-bold tracking-tight text-[#2A161F]">
                   CueWise
                 </h1>
-                <p className="text-[11px] text-slate-500 truncate">
+                <p className="text-[11px] text-[#735562] truncate">
                   Patterns over moments · Facts over assumptions
                 </p>
               </div>
@@ -333,13 +331,13 @@ export function CueWiseApp() {
               {userEmail ? (
                 <span
                   title={userEmail}
-                  className="hidden sm:inline-flex max-w-[160px] truncate rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                  className="hidden sm:inline-flex max-w-[160px] truncate rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]"
                 >
                   {userEmail}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                  <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
                   Private
                 </span>
               )}
@@ -350,7 +348,7 @@ export function CueWiseApp() {
                   onClick={handleSignOut}
                   disabled={signingOut}
                   title="Sign out"
-                  className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-stone-100 hover:text-slate-900 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] disabled:opacity-50 transition-colors"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
@@ -372,14 +370,14 @@ export function CueWiseApp() {
           )}
 
           {activeProfile && !dbError && (
-            <div className="flex rounded-xl border border-stone-200 bg-stone-100/80 p-1">
+            <div className="flex rounded-xl border border-rose-100 bg-rose-50/60 p-1">
               <button
                 type="button"
                 onClick={() => setActiveTab("chat")}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === "chat"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-white text-[#2A161F] shadow-xs"
+                    : "text-[#735562] hover:text-[#2A161F]"
                 }`}
               >
                 <MessageCircle className="h-3.5 w-3.5" />
@@ -390,8 +388,8 @@ export function CueWiseApp() {
                 onClick={() => setActiveTab("timeline")}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
                   activeTab === "timeline"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-white text-[#2A161F] shadow-xs"
+                    : "text-[#735562] hover:text-[#2A161F]"
                 }`}
               >
                 <History className="h-3.5 w-3.5" />
@@ -426,14 +424,14 @@ export function CueWiseApp() {
 
         {loadingInit ? (
           <div className="flex flex-1 items-center justify-center py-16">
-            <div className="flex items-center gap-2.5 text-sm text-slate-500">
-              <Loader2 className="h-5 w-5 animate-spin text-teal-700" />
+            <div className="flex items-center gap-2.5 text-sm text-[#735562]">
+              <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
               <span>Loading your private workspace...</span>
             </div>
           </div>
         ) : dbError ? (
-          <div className="my-8 rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-3">
-            <div className="flex items-center gap-2.5 text-slate-900">
+          <div className="my-8 rounded-2xl border border-rose-100 bg-white p-6 shadow-xs space-y-3">
+            <div className="flex items-center gap-2.5 text-[#2A161F]">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
                 <Database className="h-5 w-5" />
               </div>
@@ -441,8 +439,8 @@ export function CueWiseApp() {
                 PostgreSQL Connection Required
               </h2>
             </div>
-            <p className="text-sm leading-relaxed text-slate-600">{dbError}</p>
-            <div className="rounded-xl bg-stone-50 p-3.5 text-xs text-slate-700 font-mono space-y-1">
+            <p className="text-sm leading-relaxed text-[#735562]">{dbError}</p>
+            <div className="rounded-xl bg-[#FFFBFB] border border-rose-100 p-3.5 text-xs text-[#2A161F] font-mono space-y-1">
               <p>1. Copy .env.example to .env</p>
               <p>2. Set DATABASE_URL=&quot;postgresql://...&quot;</p>
               <p>3. Run: npx prisma db push</p>
@@ -450,34 +448,34 @@ export function CueWiseApp() {
             <button
               type="button"
               onClick={handleRetryConnection}
-              className="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 transition-colors"
+              className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 transition-all"
             >
               Retry Connection
             </button>
           </div>
         ) : !activeProfile ? (
-          <div className="my-8 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 text-center shadow-xs space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-              <Compass className="h-6 w-6" />
+          <div className="my-8 rounded-3xl border border-rose-100 bg-white p-6 sm:p-8 text-center shadow-xs space-y-4">
+            <div className="flex justify-center">
+              <CueWiseLogo size="lg" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-[#2A161F]">
                 Start with an anonymous profile
               </h2>
-              <p className="text-sm leading-relaxed text-slate-600">
+              <p className="text-sm leading-relaxed text-[#735562]">
                 Create a private profile using any nickname (like &ldquo;Alex&rdquo;
                 or &ldquo;Crush #1&rdquo;), pick your current stage and goal,
                 and explore behavioral patterns over time.
               </p>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#735562]/80">
               Click <strong>New Profile</strong> above to begin. You can wipe a
               profile and all its history anytime in one click.
             </p>
           </div>
         ) : loadingProfile ? (
           <div className="flex flex-1 items-center justify-center py-16">
-            <Loader2 className="h-5 w-5 animate-spin text-teal-700" />
+            <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
           </div>
         ) : activeTab === "chat" ? (
           <ChatInterface

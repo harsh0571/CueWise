@@ -1,5 +1,5 @@
-import { CueWiseApp } from "@/components/CueWiseApp";
+import { LandingPage } from "@/components/LandingPage";
 
 export default function Home() {
-  return <CueWiseApp />;
+  return <LandingPage />;
 }

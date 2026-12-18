@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f6;
-  --foreground: #0f172a;
+  --background: #fffbfb;
+  --foreground: #2a161f;
 }
 
 @theme inline {
@@ -12,8 +12,18 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: radial-gradient(
+    ellipse 85% 45% at 50% -10%,
+    #fff1f2 0%,
+    rgba(255, 241, 242, 0) 70%
+  );
+  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }

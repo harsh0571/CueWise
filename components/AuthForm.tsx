@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
-  Compass,
   Loader2,
   Lock,
   Mail,
   ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { CueWiseLogo } from "./CueWiseLogo";
 
 interface AuthFormProps {
   mode: "login" | "signup";
@@ -22,7 +23,7 @@ interface AuthFormProps {
 export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/";
+  const nextPath = searchParams.get("next") || "/app";
   const callbackError = searchParams.get("error");
 
   const [email, setEmail] = useState("");
@@ -76,7 +77,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           email: trimmedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/app`,
           },
         });
 
@@ -85,7 +86,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
         }
 
         if (data.session) {
-          router.push("/");
+          router.push("/app");
           router.refresh();
           return;
         }
@@ -103,7 +104,8 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           throw signInError;
         }
 
-        const safeTarget = nextPath.startsWith("/") ? nextPath : "/";
+        const safeTarget =
+          nextPath.startsWith("/") && nextPath !== "/" ? nextPath : "/app";
         router.push(safeTarget);
         router.refresh();
       }
@@ -119,36 +121,51 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center bg-[#FAF9F6] px-4 py-8 text-slate-900">
-      <div className="w-full max-w-md space-y-6">
+    <div className="relative min-h-dvh flex flex-col items-center justify-center bg-[#FFFBFB] px-4 py-8 text-[#2A161F]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-72 max-w-2xl rounded-full bg-gradient-to-b from-rose-100/70 to-transparent blur-3xl"
+      />
+
+      <div className="relative w-full max-w-md space-y-6">
+        <div className="flex justify-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white/90 px-3 py-1 text-xs font-medium text-[#735562] hover:border-rose-200 hover:text-rose-600 transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to home</span>
+          </Link>
+        </div>
+
         {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-xs">
-            <Compass className="h-6 w-6" />
+        <div className="text-center space-y-2.5">
+          <div className="flex justify-center">
+            <CueWiseLogo size="lg" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-[#2A161F]">
             CueWise
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Patterns over moments · Facts over assumptions
+          <p className="text-xs sm:text-sm text-[#735562]">
+            Read the signals. Protect your peace.
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-5">
+        <div className="rounded-3xl border border-rose-100 bg-white p-6 sm:p-7 shadow-lg shadow-rose-100/50 space-y-5">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {isSignup ? "Create your private account" : "Welcome back"}
+            <h2 className="text-lg font-semibold text-[#2A161F]">
+              {isSignup ? "Create your private space" : "Welcome back"}
             </h2>
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-[#735562]">
               {isSignup
-                ? "Your relationship profiles, chats, and cue timelines stay isolated to your account."
-                : "Sign in to access your private CueWise profiles and behavioral timeline."}
+                ? "Your anonymous profiles, chats, and cue timelines stay strictly isolated to your account."
+                : "Sign in to revisit your relationship profiles and behavioral pattern timeline."}
             </p>
           </div>
 
           {!supabaseConfigured && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <span>
                 Add{" "}
@@ -165,14 +182,14 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-800">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <span>{error}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">
+            <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <span>{successMessage}</span>
             </div>
@@ -182,12 +199,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             <div>
               <label
                 htmlFor="email"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#2A161F]"
               >
                 Email Address
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
                 <input
                   id="email"
                   type="email"
@@ -196,7 +213,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                 />
               </div>
             </div>
@@ -204,12 +221,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             <div>
               <label
                 htmlFor="password"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#2A161F]"
               >
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
                 <input
                   id="password"
                   type="password"
@@ -217,8 +234,10 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isSignup ? "At least 6 characters" : "Enter your password"}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                  placeholder={
+                    isSignup ? "At least 6 characters" : "Enter your password"
+                  }
+                  className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                 />
               </div>
             </div>
@@ -227,12 +246,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-[#2A161F]"
                 >
                   Confirm Password
                 </label>
                 <div className="relative mt-1.5">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
                   <input
                     id="confirm-password"
                     type="password"
@@ -241,7 +260,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
                   />
                 </div>
               </div>
@@ -250,7 +269,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
@@ -265,13 +284,13 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             </button>
           </form>
 
-          <div className="border-t border-stone-100 pt-4 text-center text-xs text-slate-500">
+          <div className="border-t border-rose-100/80 pt-4 text-center text-xs text-[#735562]">
             {isSignup ? (
               <>
                 Already have an account?{" "}
                 <Link
                   href="/login"
-                  className="font-semibold text-teal-700 hover:text-teal-800"
+                  className="font-semibold text-rose-600 hover:text-rose-700"
                 >
                   Sign in
                 </Link>
@@ -281,7 +300,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                 New to CueWise?{" "}
                 <Link
                   href="/signup"
-                  className="font-semibold text-teal-700 hover:text-teal-800"
+                  className="font-semibold text-rose-600 hover:text-rose-700"
                 >
                   Create an account
                 </Link>
@@ -290,8 +309,8 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           </div>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#735562]">
+          <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
           Private workspace · Reflection tool, not licensed therapy
         </p>
       </div>
