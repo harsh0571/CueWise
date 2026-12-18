@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
+  ArrowLeftRight,
   BookmarkCheck,
   Check,
   CheckCircle2,
@@ -38,6 +39,7 @@ export function CueAnalysisCard({
   onUseClarifyingPrompt,
 }: CueAnalysisCardProps) {
   const [copied, setCopied] = useState(false);
+  const [showOtherSide, setShowOtherSide] = useState(false);
 
   if (analysis.safetyTriggered) {
     return (
@@ -217,6 +219,34 @@ export function CueAnalysisCard({
               </div>
             ))}
           </div>
+
+          {/* Show the Other Side (Anti-Sycophancy Perspective Toggle) */}
+          {analysis.otherSidePerspective?.trim() && (
+            <div className="pt-1 space-y-2">
+              <button
+                type="button"
+                aria-expanded={showOtherSide}
+                onClick={() => setShowOtherSide((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:border-rose-300 transition-colors"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-rose-500" />
+                <span>
+                  {showOtherSide ? "Hide the other side" : "Show the other side"}
+                </span>
+              </button>
+
+              {showOtherSide && (
+                <div className="rounded-xl border border-rose-200/80 bg-rose-50/60 p-3.5 space-y-1 animate-in fade-in duration-150">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700">
+                    Their Perspective &amp; Potential Blind Spot
+                  </p>
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-[#2A161F]">
+                    {analysis.otherSidePerspective}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 

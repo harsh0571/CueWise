@@ -21,12 +21,19 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/gif",
 ]);
 
+interface ScreenshotUploadButtonProps
+  extends Pick<ScreenshotUploadProps, "onImageChange" | "onError" | "disabled"> {
+  fileInputRef?: React.RefObject<HTMLInputElement | null>;
+}
+
 export function ScreenshotUploadButton({
   onImageChange,
   onError,
   disabled,
-}: Pick<ScreenshotUploadProps, "onImageChange" | "onError" | "disabled">) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  fileInputRef,
+}: ScreenshotUploadButtonProps) {
+  const internalRef = useRef<HTMLInputElement>(null);
+  const inputRef = fileInputRef ?? internalRef;
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

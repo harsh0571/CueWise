@@ -84,6 +84,7 @@ export const CueWiseResponseSchema = z.object({
     redFlags: z.array(z.string()),
   }),
   plausibleInterpretations: z.array(InterpretationSchema),
+  otherSidePerspective: z.string().nullable().optional(),
   recommendedNextStep: z.object({
     action: z.string(),
     rationale: z.string(),
@@ -109,6 +110,7 @@ export const CUE_WISE_JSON_SCHEMA = {
     "factsVsAssumptions",
     "signalBreakdown",
     "plausibleInterpretations",
+    "otherSidePerspective",
     "recommendedNextStep",
     "extractedCue",
     "disclaimerNote",
@@ -177,6 +179,9 @@ export const CUE_WISE_JSON_SCHEMA = {
           likelihood: { type: "string", enum: ["High", "Medium", "Low"] },
         },
       },
+    },
+    otherSidePerspective: {
+      anyOf: [{ type: "null" }, { type: "string" }],
     },
     recommendedNextStep: {
       type: "object",

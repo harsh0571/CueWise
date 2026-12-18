@@ -3,11 +3,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
+  ChevronDown,
+  ChevronUp,
   Image as ImageIcon,
+  ImagePlus,
   Loader2,
+  MessageSquareText,
   Mic,
   MicOff,
+  Scale,
   Send,
+  Shield,
   Sparkles,
 } from "lucide-react";
 import { GOAL_LABELS, STAGE_LABELS } from "@/lib/schemas";
@@ -63,10 +69,42 @@ interface ChatInterfaceProps {
   }) => void;
 }
 
-const STARTER_PROMPTS = [
-  "They canceled plans twice without suggesting another day.",
-  "Their replies have felt shorter this week — am I overreading it?",
-  "How do I set a calm boundary about last-minute texting?",
+interface QuickActionPrompt {
+  id: string;
+  label: string;
+  prefill?: string;
+  action?: "screenshot";
+  Icon: typeof MessageSquareText;
+}
+
+const MIDNIGHT_MOMENT_PROMPTS: QuickActionPrompt[] = [
+  {
+    id: "send-text",
+    label: "Should I send this text?",
+    prefill:
+      "I'm thinking of sending this message — can you check the tone and tell me if it's clear and respectful? ",
+    Icon: MessageSquareText,
+  },
+  {
+    id: "overreacting",
+    label: "Am I overreacting?",
+    prefill:
+      "Something just happened and I'm spiraling a bit — help me separate facts from assumptions: ",
+    Icon: Scale,
+  },
+  {
+    id: "boundary",
+    label: "Set a boundary calmly",
+    prefill:
+      "I need to set a clear boundary without sounding aggressive or overly apologetic. Here's the situation: ",
+    Icon: Shield,
+  },
+  {
+    id: "screenshot",
+    label: "Decode a screenshot",
+    action: "screenshot",
+    Icon: ImagePlus,
+  },
 ];
 
 export function ChatInterface({
@@ -82,6 +120,10 @@ export function ChatInterface({
   const [persistImage, setPersistImage] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showQuickPrompts, setShowQuickPrompts] = useState(false);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const screenshotInputRef = useRef<HTMLInputElement>(null);
 
   const speechSupported = useSyncExternalStore(
     () => () => {},
@@ -223,6 +265,24 @@ export function ChatInterface({
     }
   };
 
+  const handleQuickAction = (item: QuickActionPrompt) => {
+    if (item.action === "screenshot") {
+      screenshotInputRef.current?.click();
+      return;
+    }
+    if (item.prefill) {
+      setInput(item.prefill);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (el) {
+          el.focus();
+          const len = item.prefill!.length;
+          el.setSelectionRange(len, len);
+        }
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Scrollable Message Thread */}
@@ -255,21 +315,26 @@ export function ChatInterface({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#735562]/80">
-                Try starting with
+            <div className="space-y-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-600">
+                Midnight Moment Quick Actions
               </p>
-              <div className="flex flex-col gap-2">
-                {STARTER_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => setInput(prompt)}
-                    className="rounded-xl border border-rose-100 bg-[#FFFBFB] px-3.5 py-2.5 text-left text-xs sm:text-sm text-[#2A161F] hover:border-rose-300 hover:bg-rose-50/50 transition-colors"
-                  >
-                    {prompt}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-2">
+                {MIDNIGHT_MOMENT_PROMPTS.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleQuickAction(item)}
+                      disabled={sending}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/75 px-3.5 py-2 text-xs font-medium text-rose-800 hover:border-rose-300 hover:bg-rose-100/80 disabled:opacity-50 transition-colors"
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -353,8 +418,51 @@ export function ChatInterface({
           onPersistToggle={setPersistImage}
         />
 
+        {messages.length > 0 && (
+          <div className="mb-2 space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowQuickPrompts((prev) => !prev)}
+              aria-expanded={showQuickPrompts}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:text-rose-700 transition-colors"
+            >
+              <Sparkles className="h-3 w-3 text-rose-500" />
+              <span>Quick prompts</span>
+              {showQuickPrompts ? (
+                <ChevronUp className="h-3 w-3" />
+              ) : (
+                <ChevronDown className="h-3 w-3" />
+              )}
+            </button>
+
+            {showQuickPrompts && (
+              <div className="flex flex-wrap gap-1.5">
+                {MIDNIGHT_MOMENT_PROMPTS.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        handleQuickAction(item);
+                        setShowQuickPrompts(false);
+                      }}
+                      disabled={sending}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-medium text-rose-800 hover:border-rose-300 hover:bg-rose-100/80 disabled:opacity-50 transition-colors"
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex items-end gap-2">
           <ScreenshotUploadButton
+            fileInputRef={screenshotInputRef}
             onImageChange={(uri) => {
               setError(null);
               setImageDataUri(uri);
@@ -389,6 +497,7 @@ export function ChatInterface({
           </button>
 
           <textarea
+            ref={textareaRef}
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
