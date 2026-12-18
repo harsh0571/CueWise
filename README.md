@@ -1,6 +1,6 @@
-# CueWise — AI Relationship Decision & Behavioral Cue Assistant
+# Dilwise — AI Relationship Decision & Behavioral Cue Assistant
 
-CueWise is a mobile-first Next.js (App Router) application designed to help users make calm, grounded relationship decisions based on recurring behavioral cues rather than isolated moments or emotional assumptions.
+Dilwise is a mobile-first Next.js (App Router) application designed to help users make calm, grounded relationship decisions based on recurring behavioral cues rather than isolated moments or emotional assumptions.
 
 ## Key Capabilities
 - **Anonymous Relationship Profiles**: Track one or more relationships privately (`Crush`, `Talking Stage`, `Situationship`, `Committed Partner`) with tailored goals and one-click **Delete Profile & Wipe History**.
@@ -35,6 +35,7 @@ NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co"
 NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-publishable-or-anon-key"
 DATABASE_URL="postgresql://postgres.USERNAME:PASSWORD@HOST.pooler.supabase.com:5432/postgres"
 DAILY_MESSAGE_LIMIT=20
+NEXT_PUBLIC_SITE_URL="https://dilwise.vercel.app"
 ```
 
 #### Where to find your Azure AI Foundry values

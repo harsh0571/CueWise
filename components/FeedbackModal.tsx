@@ -120,7 +120,7 @@ export function FeedbackModal({
                 Share Quick Feedback
               </h2>
               <p className="text-xs text-[#735562]">
-                Help shape CueWise while we&apos;re in early access.
+                Help shape Dilwise while we&apos;re in early access.
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export function FeedbackModal({
                 Thank you for sharing!
               </p>
               <p className="text-xs leading-relaxed text-[#735562]">
-                Your feedback has been saved and helps make CueWise calmer and
+                Your feedback has been saved and helps make Dilwise calmer and
                 more helpful.
               </p>
             </div>
@@ -162,7 +162,7 @@ export function FeedbackModal({
             {/* Optional 1-5 Rating */}
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-[#2A161F]">
-                How is CueWise feeling so far?{" "}
+                How is Dilwise feeling so far?{" "}
                 <span className="font-normal text-[#735562]">(optional)</span>
               </label>
               <div className="flex items-center gap-1.5">

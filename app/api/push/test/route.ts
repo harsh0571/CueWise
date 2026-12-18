@@ -46,7 +46,7 @@ export async function POST() {
     }
 
     const result = await sendDiscreetPushNotifications(subscriptions, {
-      title: "CueWise",
+      title: "Dilwise",
       body: "Your private reflection space is ready whenever you need it.",
       url: "/app",
     });

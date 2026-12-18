@@ -79,7 +79,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
                 id="privacy-promise-title"
                 className="text-base font-semibold text-[#2A161F]"
               >
-                CueWise Privacy Promise
+                Dilwise Privacy Promise
               </h2>
               <p className="text-xs text-[#735562]">
                 Built for calm reflection, not data collection.
@@ -119,7 +119,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
         </div>
 
         <p className="text-[11px] leading-relaxed text-[#735562]">
-          CueWise is a structured reflection tool, not a licensed therapist or
+          Dilwise is a structured reflection tool, not a licensed therapist or
           medical service.
         </p>
 

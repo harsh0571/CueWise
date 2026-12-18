@@ -144,7 +144,7 @@ export function CueWiseApp() {
         setCues([]);
       }
     } catch {
-      setDbError("Unable to reach the CueWise backend.");
+      setDbError("Unable to reach the Dilwise backend.");
     } finally {
       setLoadingInit(false);
     }
@@ -192,12 +192,13 @@ export function CueWiseApp() {
         setUserEmail(profilesData.user?.email ?? null);
         setRateLimit(profilesData.rateLimit ?? null);
         try {
-          const savedDraft = window.sessionStorage.getItem(
-            PENDING_DRAFT_STORAGE_KEY
-          );
+          const savedDraft =
+            window.sessionStorage.getItem(PENDING_DRAFT_STORAGE_KEY) ||
+            window.sessionStorage.getItem("cuewise_pending_draft");
           if (savedDraft?.trim()) {
             setPendingDraft(savedDraft);
             window.sessionStorage.removeItem(PENDING_DRAFT_STORAGE_KEY);
+            window.sessionStorage.removeItem("cuewise_pending_draft");
           }
         } catch {
           // Ignore storage access errors
@@ -219,7 +220,7 @@ export function CueWiseApp() {
           }
         }
       } catch {
-        if (active) setDbError("Unable to reach the CueWise backend.");
+        if (active) setDbError("Unable to reach the Dilwise backend.");
       } finally {
         if (active) setLoadingInit(false);
       }
@@ -336,7 +337,7 @@ export function CueWiseApp() {
               <CueWiseLogo size="md" />
               <div className="min-w-0">
                 <h1 className="text-base font-bold tracking-tight text-[#2A161F]">
-                  CueWise
+                  Dilwise
                 </h1>
                 <p className="text-[11px] text-[#735562] truncate">
                   Patterns over moments · Facts over assumptions

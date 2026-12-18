@@ -62,9 +62,13 @@ const FLAG_META: Record<
   },
 };
 
-const INSIGHT_CACHE_EVENT = "cuewise-insight-cache";
+const INSIGHT_CACHE_EVENT = "dilwise-insight-cache";
 
 function getCacheKey(profileId: string, cueCount: number): string {
+  return `dilwise_insight_${profileId}_${cueCount}`;
+}
+
+function getLegacyCacheKey(profileId: string, cueCount: number): string {
   return `cuewise_insight_${profileId}_${cueCount}`;
 }
 
@@ -81,19 +85,25 @@ function subscribeToInsightCache(callback: () => void): () => void {
 function readInsightSnapshot(profileId: string, cueCount: number): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const exactKey = getCacheKey(profileId, cueCount);
-    const exactRaw = window.localStorage.getItem(exactKey);
+    const exactRaw =
+      window.localStorage.getItem(getCacheKey(profileId, cueCount)) ||
+      window.localStorage.getItem(getLegacyCacheKey(profileId, cueCount));
     if (exactRaw) {
       return `exact:${exactRaw}`;
     }
 
-    const prefix = `cuewise_insight_${profileId}_`;
+    const prefixes = [
+      `dilwise_insight_${profileId}_`,
+      `cuewise_insight_${profileId}_`,
+    ];
     let bestCount = -1;
     let bestRaw: string | null = null;
     for (let i = 0; i < window.localStorage.length; i++) {
       const key = window.localStorage.key(i);
-      if (!key || !key.startsWith(prefix)) continue;
-      const suffix = key.slice(prefix.length);
+      if (!key) continue;
+      const matchedPrefix = prefixes.find((p) => key.startsWith(p));
+      if (!matchedPrefix) continue;
+      const suffix = key.slice(matchedPrefix.length);
       const countNum = Number.parseInt(suffix, 10);
       if (Number.isFinite(countNum) && countNum > bestCount) {
         const val = window.localStorage.getItem(key);
@@ -629,7 +639,7 @@ export function TimelineView({
             No behavioral cues logged yet
           </p>
           <p className="text-xs text-[#735562]">
-            Cues are extracted automatically when you chat with CueWise, or you
+            Cues are extracted automatically when you chat with Dilwise, or you
             can log one manually above.
           </p>
         </div>

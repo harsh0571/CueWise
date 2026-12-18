@@ -7,7 +7,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let title = "CueWise";
+  let title = "Dilwise";
   let body = "Ready for a quick reflection?";
   let targetUrl = "/app";
 

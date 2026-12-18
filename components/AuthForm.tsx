@@ -204,7 +204,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             <CueWiseLogo size="lg" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[#2A161F]">
-            CueWise
+            Dilwise
           </h1>
           <p className="text-xs sm:text-sm text-[#735562]">
             Read the signals. Protect your peace.
@@ -414,7 +414,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
               </>
             ) : (
               <>
-                New to CueWise?{" "}
+                New to Dilwise?{" "}
                 <Link
                   href="/signup"
                   className="font-semibold text-rose-600 hover:text-rose-700"

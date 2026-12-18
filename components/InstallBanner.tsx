@@ -8,8 +8,9 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
-const DISMISS_KEY = "cuewise_install_dismissed_until";
-const DISMISS_EVENT = "cuewise-install-dismiss";
+const DISMISS_KEY = "dilwise_install_dismissed_until";
+const LEGACY_DISMISS_KEY = "cuewise_install_dismissed_until";
+const DISMISS_EVENT = "dilwise-install-dismiss";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 function subscribeToDismiss(callback: () => void): () => void {
@@ -25,7 +26,9 @@ function subscribeToDismiss(callback: () => void): () => void {
 function getIsDismissed(): boolean {
   if (typeof window === "undefined") return true;
   try {
-    const raw = window.localStorage.getItem(DISMISS_KEY);
+    const raw =
+      window.localStorage.getItem(DISMISS_KEY) ||
+      window.localStorage.getItem(LEGACY_DISMISS_KEY);
     if (!raw) return false;
     const until = Number.parseInt(raw, 10);
     return Number.isFinite(until) && Date.now() < until;
@@ -138,7 +141,7 @@ export function InstallBanner() {
         {deferredPrompt ? (
           <div className="min-w-0">
             <p className="font-semibold text-[#2A161F]">
-              Install CueWise on your device
+              Install Dilwise on your device
             </p>
             <p className="text-[11px] text-[#735562] truncate">
               Quick home-screen access &amp; discreet reflection nudges.
@@ -146,7 +149,7 @@ export function InstallBanner() {
           </div>
         ) : (
           <p className="text-xs leading-snug text-[#2A161F]">
-            Add CueWise to your Home Screen: tap{" "}
+            Add Dilwise to your Home Screen: tap{" "}
             <span className="font-semibold">Share → Add to Home Screen</span>{" "}
             for full-screen access &amp; notifications.
           </p>

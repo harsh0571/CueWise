@@ -20,21 +20,26 @@ export function LandingPage() {
           <Link href="/" className="flex items-center gap-2.5 group">
             <CueWiseLogo size="md" />
             <span className="text-lg font-bold tracking-tight text-[#2A161F]">
-              CueWise
+              Dilwise
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#735562]">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#735562]"
+          >
             <a
               href="#how-it-works"
               className="hover:text-rose-600 transition-colors"
             >
               How it works
             </a>
-            <PrivacyModalTrigger
-              label="Privacy"
-              className="hover:text-rose-600 transition-colors cursor-pointer"
-            />
+            <Link
+              href="/privacy"
+              className="hover:text-rose-600 transition-colors"
+            >
+              Privacy
+            </Link>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -81,9 +86,10 @@ export function LandingPage() {
                 </h1>
 
                 <p className="mx-auto lg:mx-0 max-w-xl text-base sm:text-lg leading-relaxed text-[#735562]">
-                  Stop overthinking mixed signals. CueWise separates facts from
+                  Stop overthinking mixed signals. Dilwise separates facts from
                   assumptions, tracks behavioral patterns over time, and helps
-                  you make wiser love-life decisions.
+                  you make wiser love-life decisions — privately, in English
+                  &amp; Hinglish.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-1">
@@ -122,11 +128,11 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 3-Card Value Props ("Why CueWise?") */}
+        {/* 3-Card Value Props ("Why Dilwise?") */}
         <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-16">
           <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
             <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">
-              Why CueWise?
+              Why Dilwise?
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2A161F]">
               Clarity that respects both your heart and your standards
@@ -268,12 +274,23 @@ export function LandingPage() {
       {/* Clean Footer */}
       <footer className="border-t border-rose-100 bg-white/70">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-6 text-xs text-[#735562]">
-          <div className="flex items-center gap-2">
-            <CueWiseLogo size="sm" />
-            <span className="font-semibold text-[#2A161F]">CueWise</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <CueWiseLogo size="sm" />
+              <span className="font-semibold text-[#2A161F]">Dilwise</span>
+            </div>
+            <span aria-hidden="true" className="text-rose-200">
+              ·
+            </span>
+            <Link
+              href="/privacy"
+              className="hover:text-rose-600 transition-colors"
+            >
+              Privacy Promise
+            </Link>
           </div>
           <p className="text-center sm:text-right">
-            CueWise is a structured reflection tool, not a licensed therapist or
+            Dilwise is a structured reflection tool, not a licensed therapist or
             crisis counseling service.
           </p>
         </div>

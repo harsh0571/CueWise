@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CueWise — AI Relationship Clarity",
-    short_name: "CueWise",
+    name: "Dilwise — AI Relationship Clarity",
+    short_name: "Dilwise",
     description:
       "Separate facts from assumptions, spot recurring behavioral patterns, and make grounded love-life decisions.",
     start_url: "/app",

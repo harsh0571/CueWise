@@ -49,7 +49,7 @@ export class AzureConfigError extends Error {
   missing: string[];
   constructor(missing: string[]) {
     super(
-      `Azure AI Foundry credentials are not configured (${missing.join(", ")}). Add them to your .env file to enable CueWise analysis.`
+      `Azure AI Foundry credentials are not configured (${missing.join(", ")}). Add them to your .env file to enable Dilwise analysis.`
     );
     this.name = "AzureConfigError";
     this.missing = missing;
@@ -316,7 +316,7 @@ export async function generatePatternInsight(
           })
           .join("\n");
 
-  const systemPrompt = `You are CueWise, a calm, grounded AI relationship pattern and self-reflection assistant.
+  const systemPrompt = `You are Dilwise, a calm, grounded AI relationship pattern and self-reflection assistant.
 
 TASK
 Analyze a user's logged behavioral timeline and recent reflections for one relationship profile, and return a concise, grounded JSON synthesis with three fields:

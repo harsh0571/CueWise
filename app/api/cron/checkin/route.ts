@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
     // Strictly discreet payload: never include partner nicknames or private chat details.
     const result = await sendDiscreetPushNotifications(subscriptions, {
-      title: "CueWise",
+      title: "Dilwise",
       body: "Take 1 minute to check in on your week?",
       url: "/app",
     });

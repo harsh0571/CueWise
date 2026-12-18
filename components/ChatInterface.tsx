@@ -687,7 +687,7 @@ export function ChatInterface({
                 </p>
                 <p className="text-xs leading-relaxed text-[#735562]">
                   Share what happened, dictate a quick voice note, or upload a
-                  chat screenshot. CueWise separates facts from assumptions and
+                  chat screenshot. Dilwise separates facts from assumptions and
                   tracks recurring patterns over time.
                 </p>
               </div>

@@ -106,7 +106,7 @@ const BADGE_STYLES: Record<DemoScenario["badgeKind"], string> = {
   antisycophancy: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-export const PENDING_DRAFT_STORAGE_KEY = "cuewise_pending_draft";
+export const PENDING_DRAFT_STORAGE_KEY = "dilwise_pending_draft";
 
 export function LandingDemo() {
   const router = useRouter();
@@ -160,7 +160,7 @@ export function LandingDemo() {
         {/* 3 Clickable Scenario Tabs */}
         <div
           role="tablist"
-          aria-label="Interactive CueWise scenarios"
+          aria-label="Interactive Dilwise scenarios"
           className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {DEMO_SCENARIOS.map((item) => {
