@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,9 +13,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CueWise — AI Relationship Decision & Behavioral Cue Assistant",
+  title: "CueWise — AI Relationship Clarity",
   description:
-    "Make grounded, low-regret relationship decisions by tracking behavioral patterns, separating facts from assumptions, and spotting recurring cues.",
+    "Separate facts from assumptions, spot recurring behavioral patterns, and make grounded, low-regret love-life decisions.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#E11D48",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
