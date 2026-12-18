@@ -170,7 +170,10 @@ export async function POST(request: NextRequest) {
       });
 
       let createdCue = null;
-      if (!analysis.safetyTriggered && analysis.extractedCue) {
+      const effectiveMode = analysis.safetyTriggered
+        ? "SAFETY"
+        : (analysis.responseMode ?? "ANALYSIS");
+      if (effectiveMode === "ANALYSIS" && analysis.extractedCue) {
         createdCue = await tx.cueEntry.create({
           data: {
             profileId,

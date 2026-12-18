@@ -70,7 +70,12 @@ export const ExtractedCueSchema = z.object({
   category: z.string(),
 });
 
+export const RESPONSE_MODES = ["CHAT", "ANALYSIS", "SAFETY"] as const;
+export type ResponseModeValue = (typeof RESPONSE_MODES)[number];
+
 export const CueWiseResponseSchema = z.object({
+  responseMode: z.enum(RESPONSE_MODES).optional().default("ANALYSIS"),
+  chatReply: z.string().nullable().optional(),
   safetyTriggered: z.boolean(),
   safetyGuidance: SafetyGuidanceSchema.nullable(),
   clarifyingQuestions: z.array(z.string()).max(2),
@@ -104,6 +109,8 @@ export const CUE_WISE_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: [
+    "responseMode",
+    "chatReply",
     "safetyTriggered",
     "safetyGuidance",
     "clarifyingQuestions",
@@ -116,6 +123,13 @@ export const CUE_WISE_JSON_SCHEMA = {
     "disclaimerNote",
   ],
   properties: {
+    responseMode: {
+      type: "string",
+      enum: ["CHAT", "ANALYSIS", "SAFETY"],
+    },
+    chatReply: {
+      anyOf: [{ type: "null" }, { type: "string" }],
+    },
     safetyTriggered: { type: "boolean" },
     safetyGuidance: {
       anyOf: [

@@ -50,12 +50,22 @@ export function CueAnalysisCard({
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [savingVote, setSavingVote] = useState(false);
 
-  if (analysis.safetyTriggered) {
+  if (analysis.safetyTriggered || analysis.responseMode === "SAFETY") {
     return (
       <SafetyBanner
         guidance={analysis.safetyGuidance}
         disclaimerNote={analysis.disclaimerNote}
       />
+    );
+  }
+
+  if (analysis.responseMode === "CHAT" && analysis.chatReply?.trim()) {
+    return (
+      <div className="flex justify-start">
+        <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-bl-md border border-rose-200/80 bg-white px-4 py-3 text-sm leading-relaxed text-[#2A161F] shadow-xs shadow-rose-100/40">
+          <p className="whitespace-pre-wrap">{analysis.chatReply.trim()}</p>
+        </div>
+      </div>
     );
   }
 

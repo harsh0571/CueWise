@@ -256,7 +256,11 @@ export async function analyzeBehavioralCue(
     throw new Error("Azure AI Foundry returned invalid JSON output.");
   }
 
-  return CueWiseResponseSchema.parse(parsedJson);
+  const parsed = CueWiseResponseSchema.parse(parsedJson);
+  if (parsed.safetyTriggered && parsed.responseMode !== "SAFETY") {
+    return { ...parsed, responseMode: "SAFETY" };
+  }
+  return parsed;
 }
 
 /**
@@ -268,6 +272,10 @@ export function summarizeAnalysisForHistory(
 ): string {
   if (analysis.safetyTriggered && analysis.safetyGuidance) {
     return `[Safety Support] ${analysis.safetyGuidance.headline}: ${analysis.safetyGuidance.guidance}`;
+  }
+
+  if (analysis.responseMode === "CHAT" && analysis.chatReply?.trim()) {
+    return analysis.chatReply.trim();
   }
 
   const facts = analysis.factsVsAssumptions.facts.slice(0, 2).join("; ");
