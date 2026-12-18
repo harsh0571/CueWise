@@ -42,12 +42,16 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
 interface SpeechRecognitionInstance {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -59,6 +63,7 @@ interface ChatInterfaceProps {
   profile: ProfileSummary;
   messages: ChatMessageItem[];
   rateLimit: DailyRateLimit | null;
+  groqConfigured?: boolean;
   initialDraft?: string;
   onDraftConsumed?: () => void;
   onRateLimitUpdate: (rateLimit: DailyRateLimit) => void;
@@ -109,10 +114,27 @@ const MIDNIGHT_MOMENT_PROMPTS: QuickActionPrompt[] = [
   },
 ];
 
+function getSupportedAudioMimeType(): string | undefined {
+  if (
+    typeof MediaRecorder === "undefined" ||
+    typeof MediaRecorder.isTypeSupported !== "function"
+  ) {
+    return undefined;
+  }
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+  ];
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type));
+}
+
 export function ChatInterface({
   profile,
   messages,
   rateLimit,
+  groqConfigured = true,
   initialDraft,
   onDraftConsumed,
   onRateLimitUpdate,
@@ -140,60 +162,144 @@ export function ChatInterface({
     },
     () => false
   );
+  const mediaRecorderSupported = useSyncExternalStore(
+    () => () => {},
+    () =>
+      typeof navigator !== "undefined" &&
+      Boolean(navigator.mediaDevices?.getUserMedia) &&
+      typeof MediaRecorder !== "undefined",
+    () => false
+  );
+  const voiceSupported = mediaRecorderSupported || speechSupported;
+
+  const [voiceModeOpen, setVoiceModeOpen] = useState(false);
+  const [voiceEngine, setVoiceEngine] = useState<"groq" | "speech">("groq");
+  const [forceSpeechFallback, setForceSpeechFallback] = useState(false);
+  const [speechLang, setSpeechLang] = useState<"en-IN" | "hi-IN">("en-IN");
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [voiceFinalText, setVoiceFinalText] = useState("");
+  const [voiceInterimText, setVoiceInterimText] = useState("");
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const mediaChunksRef = useRef<Blob[]>([]);
+  const mediaMimeTypeRef = useRef<string>("audio/webm");
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const releaseMediaTracks = () => {
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+  };
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.stop();
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore cleanup errors
+      }
+      try {
+        if (mediaRecorderRef.current?.state === "recording") {
+          mediaRecorderRef.current.stop();
+        }
+      } catch {
+        // Ignore cleanup errors
+      }
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
+
+  useEffect(() => {
+    if (!listening) return;
+    const id = window.setInterval(() => {
+      setRecordingSeconds((prev) => {
+        const next = prev + 1;
+        if (next >= 60 && voiceEngine === "groq") {
+          try {
+            if (mediaRecorderRef.current?.state === "recording") {
+              mediaRecorderRef.current.stop();
+            }
+          } catch {
+            // Ignore
+          }
+          setListening(false);
+          return 60;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [listening, voiceEngine]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, sending]);
 
-  const toggleVoiceInput = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
-    }
+  const formatDuration = (totalSeconds: number) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
 
+  const stopSpeechRecognition = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore stop errors if already ended
+    }
+    setListening(false);
+  };
+
+  const startSpeechFallback = (lang: "en-IN" | "hi-IN") => {
     const w = window as unknown as {
       SpeechRecognition?: SpeechRecognitionConstructor;
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
     };
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
-      setError("Voice input is not supported in this browser.");
+      setError("Voice input works in Chrome, Edge, and Safari.");
+      setVoiceModeOpen(false);
       return;
     }
 
-    setError(null);
+    setVoiceEngine("speech");
+    setVoiceModeOpen(true);
+
     const recognition = new SpeechRec();
     recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.lang = lang;
 
     recognition.onresult = (event) => {
-      let transcript = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
+      let finalStr = "";
+      let interimStr = "";
+      for (let i = 0; i < event.results.length; i++) {
         const res = event.results[i];
-        if (res.isFinal && res[0]?.transcript) {
-          transcript += res[0].transcript + " ";
+        const text = res[0]?.transcript ?? "";
+        if (res.isFinal) {
+          finalStr += text + " ";
+        } else {
+          interimStr += text;
         }
       }
-      if (transcript.trim()) {
-        setInput((prev) =>
-          prev ? `${prev.trimEnd()} ${transcript.trim()}` : transcript.trim()
-        );
-      }
+      setVoiceFinalText(finalStr.trim());
+      setVoiceInterimText(interimStr.trim());
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       setListening(false);
+      if (
+        event.error === "not-allowed" ||
+        event.error === "service-not-allowed"
+      ) {
+        setError(
+          "Microphone access was blocked. Allow microphone permission in your browser to use voice input."
+        );
+        setVoiceModeOpen(false);
+      }
     };
     recognition.onend = () => {
       setListening(false);
@@ -204,13 +310,280 @@ export function ChatInterface({
     setListening(true);
   };
 
+  const stopMediaRecorderAndGetBlob = async (): Promise<Blob | null> => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder) {
+      releaseMediaTracks();
+      return null;
+    }
+
+    if (recorder.state === "inactive") {
+      releaseMediaTracks();
+      if (mediaChunksRef.current.length === 0) return null;
+      return new Blob(mediaChunksRef.current, {
+        type: mediaMimeTypeRef.current || "audio/webm",
+      });
+    }
+
+    return new Promise((resolve) => {
+      recorder.onstop = () => {
+        releaseMediaTracks();
+        if (mediaChunksRef.current.length === 0) {
+          resolve(null);
+          return;
+        }
+        resolve(
+          new Blob(mediaChunksRef.current, {
+            type: mediaMimeTypeRef.current || recorder.mimeType || "audio/webm",
+          })
+        );
+      };
+      try {
+        recorder.stop();
+      } catch {
+        releaseMediaTracks();
+        resolve(null);
+      }
+    });
+  };
+
+  const handleUseVoiceText = async () => {
+    if (transcribing) return;
+
+    if (voiceEngine === "speech") {
+      stopSpeechRecognition();
+      const combined = `${voiceFinalText} ${voiceInterimText}`
+        .replace(/\s+/g, " ")
+        .trim();
+
+      setVoiceModeOpen(false);
+      setVoiceFinalText("");
+      setVoiceInterimText("");
+      setRecordingSeconds(0);
+
+      if (combined) {
+        setInput((prev) => (prev ? `${prev.trimEnd()} ${combined}` : combined));
+      }
+
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+      return;
+    }
+
+    setListening(false);
+    setTranscribing(true);
+    setError(null);
+
+    try {
+      const audioBlob = await stopMediaRecorderAndGetBlob();
+      mediaRecorderRef.current = null;
+      mediaChunksRef.current = [];
+
+      if (!audioBlob || audioBlob.size === 0) {
+        setVoiceModeOpen(false);
+        setRecordingSeconds(0);
+        return;
+      }
+
+      const ext = audioBlob.type.includes("mp4")
+        ? "mp4"
+        : audioBlob.type.includes("ogg")
+          ? "ogg"
+          : "webm";
+      const formData = new FormData();
+      formData.append("audio", audioBlob, `voice-vent.${ext}`);
+      formData.append("durationSeconds", String(recordingSeconds));
+
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (response.status === 401) {
+        setVoiceModeOpen(false);
+        onUnauthorized();
+        return;
+      }
+
+      const data = await response.json();
+      if (data.fallback) {
+        setForceSpeechFallback(true);
+        setRecordingSeconds(0);
+        setVoiceFinalText("");
+        setVoiceInterimText("");
+        if (speechSupported) {
+          startSpeechFallback(speechLang);
+        } else {
+          setVoiceModeOpen(false);
+          setError(
+            "Hinglish cloud transcription is unconfigured and browser voice input works in Chrome, Edge, and Safari."
+          );
+        }
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not transcribe voice note.");
+      }
+
+      const transcript =
+        typeof data.transcript === "string"
+          ? data.transcript.replace(/\s+/g, " ").trim()
+          : "";
+
+      setVoiceModeOpen(false);
+      setRecordingSeconds(0);
+
+      if (transcript) {
+        setInput((prev) =>
+          prev ? `${prev.trimEnd()} ${transcript}` : transcript
+        );
+      }
+
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to transcribe voice note."
+      );
+      setVoiceModeOpen(false);
+      setRecordingSeconds(0);
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const handleCancelVoice = () => {
+    stopSpeechRecognition();
+    try {
+      if (mediaRecorderRef.current?.state === "recording") {
+        mediaRecorderRef.current.onstop = null;
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      // Ignore stop errors
+    }
+    mediaRecorderRef.current = null;
+    mediaChunksRef.current = [];
+    releaseMediaTracks();
+    setVoiceModeOpen(false);
+    setTranscribing(false);
+    setVoiceFinalText("");
+    setVoiceInterimText("");
+    setRecordingSeconds(0);
+  };
+
+  const handleSpeechLangChange = (nextLang: "en-IN" | "hi-IN") => {
+    setSpeechLang(nextLang);
+    if (voiceEngine === "speech" && listening) {
+      stopSpeechRecognition();
+      requestAnimationFrame(() => {
+        startSpeechFallback(nextLang);
+      });
+    }
+  };
+
+  const toggleVoiceInput = async () => {
+    if (transcribing) return;
+
+    if (listening) {
+      if (voiceEngine === "speech") {
+        stopSpeechRecognition();
+      } else {
+        try {
+          if (mediaRecorderRef.current?.state === "recording") {
+            mediaRecorderRef.current.stop();
+          }
+        } catch {
+          // Ignore
+        }
+        releaseMediaTracks();
+        setListening(false);
+      }
+      return;
+    }
+
+    if (!voiceSupported) {
+      setError("Voice input works in Chrome, Edge, and Safari.");
+      return;
+    }
+
+    setError(null);
+    setVoiceFinalText("");
+    setVoiceInterimText("");
+    setRecordingSeconds(0);
+
+    const shouldUseGroq =
+      groqConfigured && !forceSpeechFallback && mediaRecorderSupported;
+
+    if (!shouldUseGroq) {
+      startSpeechFallback(speechLang);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = getSupportedAudioMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      mediaChunksRef.current = [];
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+      mediaMimeTypeRef.current = mimeType || recorder.mimeType || "audio/webm";
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          mediaChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => {
+        releaseMediaTracks();
+        setListening(false);
+        if (speechSupported) {
+          setForceSpeechFallback(true);
+          startSpeechFallback(speechLang);
+        } else {
+          setVoiceModeOpen(false);
+          setError("Could not record audio from your microphone.");
+        }
+      };
+
+      recorder.start(250);
+      setVoiceEngine("groq");
+      setVoiceModeOpen(true);
+      setListening(true);
+    } catch (err) {
+      releaseMediaTracks();
+      if (
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")
+      ) {
+        setError(
+          "Microphone access was blocked. Allow microphone permission in your browser to use voice input."
+        );
+        return;
+      }
+
+      if (speechSupported) {
+        setForceSpeechFallback(true);
+        startSpeechFallback(speechLang);
+      } else {
+        setError("Voice input works in Chrome, Edge, and Safari.");
+      }
+    }
+  };
+
   const handleSend = async () => {
     const trimmed = input.trim();
     if ((!trimmed && !imageDataUri) || sending) return;
 
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
+    if (voiceModeOpen || listening) {
+      handleCancelVoice();
     }
 
     setSending(true);
@@ -416,6 +789,108 @@ export function ChatInterface({
           </div>
         )}
 
+        {voiceModeOpen && (
+          <div className="mb-2.5 rounded-2xl border border-rose-200 bg-rose-50/85 p-3 shadow-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  {listening && (
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
+                  )}
+                  <span
+                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                      listening ? "bg-rose-600" : "bg-rose-400"
+                    }`}
+                  />
+                </span>
+                <span className="text-xs font-semibold text-[#2A161F]">
+                  {transcribing
+                    ? "Transcribing..."
+                    : listening
+                      ? "Listening — talk it out"
+                      : recordingSeconds >= 60
+                        ? "60s limit reached"
+                        : "Voice note paused"}
+                </span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium tabular-nums text-rose-700 border border-rose-200/80">
+                  {formatDuration(recordingSeconds)}
+                </span>
+
+                {voiceEngine === "speech" && (
+                  <div
+                    role="group"
+                    aria-label="Voice recognition language"
+                    className="inline-flex rounded-full border border-rose-200 bg-white p-0.5 text-[10px] font-semibold"
+                  >
+                    {(["en-IN", "hi-IN"] as const).map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => handleSpeechLangChange(lang)}
+                        className={`rounded-full px-2 py-0.5 transition-colors ${
+                          speechLang === lang
+                            ? "bg-rose-600 text-white"
+                            : "text-[#735562] hover:text-[#2A161F]"
+                        }`}
+                      >
+                        {lang.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCancelVoice}
+                  disabled={transcribing}
+                  className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] disabled:opacity-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUseVoiceText}
+                  disabled={transcribing}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-1 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 disabled:opacity-60 transition-all"
+                >
+                  {transcribing && <Loader2 className="h-3 w-3 animate-spin" />}
+                  <span>{transcribing ? "Transcribing..." : "Use text"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-24 overflow-y-auto rounded-xl border border-rose-100 bg-white/90 px-3 py-2 text-xs leading-relaxed text-[#2A161F]">
+              {transcribing ? (
+                <p className="italic text-[#735562]">
+                  Transcribing naturally in Hinglish / English...
+                </p>
+              ) : voiceEngine === "groq" ? (
+                <p className="text-[#735562]">
+                  Speak naturally in Hinglish or English (up to 60s). Tap{" "}
+                  <span className="font-semibold text-[#2A161F]">Use text</span>{" "}
+                  when done.
+                </p>
+              ) : voiceFinalText || voiceInterimText ? (
+                <p>
+                  <span>{voiceFinalText}</span>
+                  {voiceInterimText && (
+                    <span className="italic text-[#735562]">
+                      {voiceFinalText ? " " : ""}
+                      {voiceInterimText}
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="italic text-[#735562]">
+                  Speak freely — your words will appear here live...
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
         <ScreenshotPreviewBar
           imageDataUri={imageDataUri}
           persistImage={persistImage}
@@ -479,18 +954,18 @@ export function ChatInterface({
           <button
             type="button"
             onClick={toggleVoiceInput}
-            disabled={!speechSupported || sending}
+            disabled={!voiceSupported || sending || transcribing}
             title={
-              speechSupported
+              voiceSupported
                 ? listening
-                  ? "Stop voice dictation"
-                  : "Dictate a voice cue (Web Speech API)"
-                : "Voice dictation is unavailable in this browser"
+                  ? "Pause voice recording"
+                  : "Talk it out in Hinglish or English"
+                : "Voice input works in Chrome, Edge, and Safari"
             }
             aria-label="Voice input"
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
               listening
-                ? "border-red-300 bg-red-50 text-red-700 animate-pulse"
+                ? "border-rose-400 bg-rose-100 text-rose-700 animate-pulse"
                 : "border-rose-100 bg-white text-[#735562] hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
             }`}
           >

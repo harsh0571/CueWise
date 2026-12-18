@@ -9,10 +9,12 @@ export async function GET() {
   const azure = getAzureConfigStatus();
   const dbConfigured = isDatabaseConfigured();
   const supabaseConfigured = isSupabaseAuthConfigured();
+  const groqConfigured = Boolean(process.env.GROQ_API_KEY?.trim());
 
   return NextResponse.json({
     dbConfigured,
     supabaseConfigured,
+    groqConfigured,
     azureConfigured: azure.configured,
     azureMissing: azure.missing,
     deployment: azure.deployment,

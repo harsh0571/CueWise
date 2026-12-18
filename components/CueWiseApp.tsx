@@ -26,6 +26,7 @@ import type {
 import { ChatInterface } from "./ChatInterface";
 import { CueWiseLogo } from "./CueWiseLogo";
 import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
+import { PrivacyModalTrigger } from "./PrivacyModal";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 import { TimelineView } from "./TimelineView";
 
@@ -341,17 +342,19 @@ export function CueWiseApp() {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {userEmail ? (
+              <PrivacyModalTrigger
+                className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
+                <span>Private</span>
+              </PrivacyModalTrigger>
+
+              {userEmail && (
                 <span
                   title={userEmail}
-                  className="hidden sm:inline-flex max-w-[160px] truncate rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]"
+                  className="hidden sm:inline-flex max-w-[150px] truncate rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]"
                 >
                   {userEmail}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
-                  Private
                 </span>
               )}
 
@@ -496,6 +499,7 @@ export function CueWiseApp() {
             profile={activeProfile}
             messages={messages}
             rateLimit={rateLimit}
+            groqConfigured={health?.groqConfigured ?? true}
             initialDraft={pendingDraft}
             onDraftConsumed={() => setPendingDraft("")}
             onRateLimitUpdate={setRateLimit}

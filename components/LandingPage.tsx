@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { CueWiseLogo } from "./CueWiseLogo";
 import { LandingDemo } from "./LandingDemo";
+import { PrivacyModalTrigger } from "./PrivacyModal";
 
 export function LandingPage() {
   return (
@@ -30,12 +31,10 @@ export function LandingPage() {
             >
               How it works
             </a>
-            <a
-              href="#privacy"
-              className="hover:text-rose-600 transition-colors"
-            >
-              Privacy
-            </a>
+            <PrivacyModalTrigger
+              label="Privacy"
+              className="hover:text-rose-600 transition-colors cursor-pointer"
+            />
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -103,15 +102,15 @@ export function LandingPage() {
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 pt-1 text-xs text-[#735562]">
-                  <span className="inline-flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-2 pt-1 text-xs text-[#735562]">
+                  <PrivacyModalTrigger className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer">
                     <ShieldCheck className="h-4 w-4 text-rose-500" />
-                    Anonymous profiles
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
+                    <span>Anonymous profiles</span>
+                  </PrivacyModalTrigger>
+                  <PrivacyModalTrigger className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer">
                     <Lock className="h-4 w-4 text-rose-500" />
-                    Screenshots not saved by default
-                  </span>
+                    <span>Screenshots not saved by default</span>
+                  </PrivacyModalTrigger>
                 </div>
               </div>
 

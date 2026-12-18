@@ -59,6 +59,7 @@ export interface DailyRateLimit {
 export interface HealthStatus {
   dbConfigured: boolean;
   supabaseConfigured: boolean;
+  groqConfigured?: boolean;
   azureConfigured: boolean;
   azureMissing: string[];
   deployment: string;
