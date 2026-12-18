@@ -9,6 +9,8 @@ const PUBLIC_PAGE_PATHS = new Set([
   "/auth/callback",
   "/icon.svg",
   "/apple-icon",
+  "/manifest.webmanifest",
+  "/sw.js",
 ]);
 
 export async function proxy(request: NextRequest) {
@@ -72,6 +74,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon\\.svg|apple-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon\\.svg|apple-icon|manifest\\.webmanifest|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

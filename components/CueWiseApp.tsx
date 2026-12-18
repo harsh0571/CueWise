@@ -25,7 +25,9 @@ import type {
 } from "@/lib/types";
 import { ChatInterface } from "./ChatInterface";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { InstallBanner } from "./InstallBanner";
 import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
+import { NotificationToggle } from "./NotificationToggle";
 import { PrivacyModalTrigger } from "./PrivacyModal";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 import { TimelineView } from "./TimelineView";
@@ -342,6 +344,11 @@ export function CueWiseApp() {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <NotificationToggle
+                vapidConfigured={health?.vapidConfigured ?? true}
+                onUnauthorized={handleUnauthorized}
+              />
+
               <PrivacyModalTrigger
                 className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
               >
@@ -418,6 +425,8 @@ export function CueWiseApp() {
 
       {/* Main Content */}
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-4">
+        <InstallBanner />
+
         {health && !health.azureConfigured && !dbError && (
           <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />

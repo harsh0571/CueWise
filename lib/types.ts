@@ -60,6 +60,7 @@ export interface HealthStatus {
   dbConfigured: boolean;
   supabaseConfigured: boolean;
   groqConfigured?: boolean;
+  vapidConfigured?: boolean;
   azureConfigured: boolean;
   azureMissing: string[];
   deployment: string;
