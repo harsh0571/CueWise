@@ -11,7 +11,11 @@ import {
   isDatabaseConfigured,
   prisma,
 } from "@/lib/prisma";
-import { getUserDailyUsage } from "@/lib/rateLimit";
+import {
+  getDailyUsageStatus,
+  incrementDailyUsageScopes,
+  resolveRateLimitScopeKeys,
+} from "@/lib/rateLimit";
 import {
   PatternInsightRequestSchema,
   type RelationshipStageValue,
@@ -76,11 +80,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Profile not found." }, { status: 404 });
     }
 
-    const usage = await getUserDailyUsage(auth.user.id);
+    const usage = await getDailyUsageStatus(auth.user.id, request);
     if (usage.used >= usage.limit) {
       return NextResponse.json(
         {
-          error: `Daily AI message limit (${usage.limit}) reached. Your quota resets over a rolling 24-hour window.`,
+          error: `Daily AI message limit (${usage.limit}) reached across this account and device. Your quota resets at midnight IST.`,
           code: "RATE_LIMITED",
         },
         { status: 429 }
@@ -122,6 +126,11 @@ export async function POST(request: NextRequest) {
         occurredAt: c.occurredAt,
       })),
       userMessages,
+    });
+
+    const scopeKeys = resolveRateLimitScopeKeys(auth.user.id, request);
+    await prisma.$transaction(async (tx) => {
+      await incrementDailyUsageScopes(tx, scopeKeys, usage.dateKey);
     });
 
     return NextResponse.json({

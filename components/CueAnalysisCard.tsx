@@ -13,12 +13,16 @@ import {
   HelpCircle,
   MessageSquareQuote,
   Scale,
+  ThumbsDown,
+  ThumbsUp,
 } from "lucide-react";
-import type { CueWiseResponse } from "@/lib/schemas";
+import { CARD_NEGATIVE_TAGS, type CueWiseResponse } from "@/lib/schemas";
 import { SafetyBanner } from "./SafetyBanner";
 
 interface CueAnalysisCardProps {
   analysis: CueWiseResponse;
+  messageId?: string;
+  onUnauthorized?: () => void;
   onUseClarifyingPrompt?: (question: string) => void;
 }
 
@@ -36,10 +40,15 @@ const FLAG_STYLES = {
 
 export function CueAnalysisCard({
   analysis,
+  messageId,
+  onUnauthorized,
   onUseClarifyingPrompt,
 }: CueAnalysisCardProps) {
   const [copied, setCopied] = useState(false);
   const [showOtherSide, setShowOtherSide] = useState(false);
+  const [cardVote, setCardVote] = useState<"up" | "down" | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [savingVote, setSavingVote] = useState(false);
 
   if (analysis.safetyTriggered) {
     return (
@@ -57,6 +66,40 @@ export function CueAnalysisCard({
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+    }
+  };
+
+  const submitCardFeedback = async (
+    helpful: boolean,
+    categoryTag?: string
+  ) => {
+    if (!messageId || savingVote) return;
+    setSavingVote(true);
+    setCardVote(helpful ? "up" : "down");
+    if (helpful) {
+      setSelectedTag(null);
+    } else if (categoryTag) {
+      setSelectedTag(categoryTag);
+    }
+
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "CARD_RATING",
+          helpful,
+          category: categoryTag,
+          messageId,
+        }),
+      });
+      if (res.status === 401) {
+        onUnauthorized?.();
+      }
+    } catch {
+      // Keep card interaction lightweight and non-intrusive
+    } finally {
+      setSavingVote(false);
     }
   };
 
@@ -299,8 +342,8 @@ export function CueAnalysisCard({
         )}
       </section>
 
-      {/* Footer: Logged Cue & Disclaimer */}
-      <div className="flex flex-col gap-2 border-t border-rose-100/80 pt-2.5">
+      {/* Footer: Logged Cue, Disclaimer & Subtle Rating */}
+      <div className="flex flex-col gap-2.5 border-t border-rose-100/80 pt-2.5">
         {analysis.extractedCue && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#735562]">
             <span className="inline-flex items-center gap-1 font-medium text-[#2A161F]">
@@ -317,9 +360,72 @@ export function CueAnalysisCard({
             </span>
           </div>
         )}
-        <p className="text-[11px] leading-relaxed text-[#735562]/80">
-          {analysis.disclaimerNote}
-        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] leading-relaxed text-[#735562]/80">
+            {analysis.disclaimerNote}
+          </p>
+
+          {messageId && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[11px] text-[#735562]">
+                {cardVote ? "Thanks!" : "Helpful?"}
+              </span>
+              <button
+                type="button"
+                disabled={savingVote}
+                onClick={() => void submitCardFeedback(true)}
+                aria-label="Helpful analysis"
+                aria-pressed={cardVote === "up"}
+                className={`rounded-lg border p-1 transition-colors ${
+                  cardVote === "up"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                    : "border-rose-100 bg-white text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-[#2A161F]"
+                }`}
+              >
+                <ThumbsUp className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                disabled={savingVote}
+                onClick={() => void submitCardFeedback(false)}
+                aria-label="Not helpful"
+                aria-pressed={cardVote === "down"}
+                className={`rounded-lg border p-1 transition-colors ${
+                  cardVote === "down"
+                    ? "border-rose-300 bg-rose-50 text-rose-700"
+                    : "border-rose-100 bg-white text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-[#2A161F]"
+                }`}
+              >
+                <ThumbsDown className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {messageId && cardVote === "down" && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span className="text-[11px] text-[#735562]">What felt off?</span>
+            {CARD_NEGATIVE_TAGS.map((tag) => {
+              const isSelected = selectedTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={savingVote}
+                  onClick={() => void submitCardFeedback(false, tag)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    isSelected
+                      ? "border-rose-300 bg-rose-100 text-rose-800"
+                      : "border-rose-100 bg-[#FFFBFB] text-[#735562] hover:border-rose-200 hover:bg-rose-50"
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

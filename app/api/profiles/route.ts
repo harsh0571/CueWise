@@ -1,10 +1,10 @@
 import { connection, NextRequest, NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { getDatabaseErrorResponse, isDatabaseConfigured, prisma } from "@/lib/prisma";
-import { getUserDailyUsage } from "@/lib/rateLimit";
+import { getDailyUsageStatus } from "@/lib/rateLimit";
 import { CreateProfileSchema } from "@/lib/schemas";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   await connection();
   const auth = await requireUser();
   if (auth.errorResponse) return auth.errorResponse;
@@ -35,7 +35,7 @@ export async function GET() {
           },
         },
       }),
-      getUserDailyUsage(auth.user.id),
+      getDailyUsageStatus(auth.user.id, request),
     ]);
 
     return NextResponse.json({

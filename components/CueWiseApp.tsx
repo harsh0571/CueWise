@@ -25,6 +25,7 @@ import type {
 } from "@/lib/types";
 import { ChatInterface } from "./ChatInterface";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { FeedbackModalTrigger } from "./FeedbackModal";
 import { InstallBanner } from "./InstallBanner";
 import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
 import { NotificationToggle } from "./NotificationToggle";
@@ -344,6 +345,8 @@ export function CueWiseApp() {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <FeedbackModalTrigger onUnauthorized={handleUnauthorized} />
+
               <NotificationToggle
                 vapidConfigured={health?.vapidConfigured ?? true}
                 onUnauthorized={handleUnauthorized}

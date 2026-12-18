@@ -1,5 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  createSignedDeviceCookieValue,
+  DEVICE_COOKIE_MAX_AGE_SECONDS,
+  DEVICE_COOKIE_NAME,
+  verifySignedDeviceCookieValue,
+} from "@/lib/deviceCookie";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
 const PUBLIC_PAGE_PATHS = new Set([
@@ -13,12 +19,36 @@ const PUBLIC_PAGE_PATHS = new Set([
   "/sw.js",
 ]);
 
+function applyDeviceCookie(response: NextResponse, cookieValue: string) {
+  response.cookies.set(DEVICE_COOKIE_NAME, cookieValue, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: DEVICE_COOKIE_MAX_AGE_SECONDS,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const config = getSupabaseConfig();
 
+  const existingRawDeviceCookie = request.cookies.get(DEVICE_COOKIE_NAME)?.value;
+  const existingDeviceId = verifySignedDeviceCookieValue(
+    existingRawDeviceCookie
+  );
+  let newDeviceCookieValue: string | null = null;
+  if (!existingDeviceId) {
+    newDeviceCookieValue = createSignedDeviceCookieValue().cookieValue;
+    request.cookies.set(DEVICE_COOKIE_NAME, newDeviceCookieValue);
+  }
+
+  const config = getSupabaseConfig();
   if (!config) {
-    return NextResponse.next();
+    const res = NextResponse.next({ request });
+    if (newDeviceCookieValue) {
+      applyDeviceCookie(res, newDeviceCookieValue);
+    }
+    return res;
   }
 
   let supabaseResponse = NextResponse.next({ request });
@@ -47,6 +77,9 @@ export async function proxy(request: NextRequest) {
 
   const isApiRoute = pathname.startsWith("/api/");
   if (isApiRoute) {
+    if (newDeviceCookieValue) {
+      applyDeviceCookie(supabaseResponse, newDeviceCookieValue);
+    }
     return supabaseResponse;
   }
 
@@ -56,7 +89,11 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    if (newDeviceCookieValue) {
+      applyDeviceCookie(redirectRes, newDeviceCookieValue);
+    }
+    return redirectRes;
   }
 
   if (
@@ -66,9 +103,16 @@ export async function proxy(request: NextRequest) {
     const appUrl = request.nextUrl.clone();
     appUrl.pathname = "/app";
     appUrl.search = "";
-    return NextResponse.redirect(appUrl);
+    const redirectRes = NextResponse.redirect(appUrl);
+    if (newDeviceCookieValue) {
+      applyDeviceCookie(redirectRes, newDeviceCookieValue);
+    }
+    return redirectRes;
   }
 
+  if (newDeviceCookieValue) {
+    applyDeviceCookie(supabaseResponse, newDeviceCookieValue);
+  }
   return supabaseResponse;
 }
 

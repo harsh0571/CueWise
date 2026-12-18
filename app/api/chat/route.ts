@@ -12,7 +12,11 @@ import {
   isDatabaseConfigured,
   prisma,
 } from "@/lib/prisma";
-import { getUserDailyUsage } from "@/lib/rateLimit";
+import {
+  getDailyUsageStatus,
+  incrementDailyUsageScopes,
+  resolveRateLimitScopeKeys,
+} from "@/lib/rateLimit";
 import {
   ChatRequestSchema,
   validateImageDataUri,
@@ -78,11 +82,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const usage = await getUserDailyUsage(auth.user.id);
+    const usage = await getDailyUsageStatus(auth.user.id, request);
     if (usage.used >= usage.limit) {
       return NextResponse.json(
         {
-          error: `You've reached your daily limit of ${usage.limit} messages. Your quota resets automatically over a rolling 24-hour window.`,
+          error: `You've reached your daily limit of ${usage.limit} messages across this account and device. Your quota resets at midnight IST.`,
           code: "RATE_LIMITED",
           rateLimit: {
             limit: usage.limit,
@@ -143,6 +147,8 @@ export async function POST(request: NextRequest) {
       message || "[Uploaded chat screenshot for tone & pattern analysis]";
     const assistantContent = summarizeAnalysisForHistory(analysis);
 
+    const scopeKeys = resolveRateLimitScopeKeys(auth.user.id, request);
+
     const result = await prisma.$transaction(async (tx) => {
       const userMsg = await tx.message.create({
         data: {
@@ -181,7 +187,13 @@ export async function POST(request: NextRequest) {
         data: { updatedAt: new Date() },
       });
 
-      return { userMsg, assistantMsg, createdCue };
+      const usedAfter = await incrementDailyUsageScopes(
+        tx,
+        scopeKeys,
+        usage.dateKey
+      );
+
+      return { userMsg, assistantMsg, createdCue, usedAfter };
     });
 
     return NextResponse.json({
@@ -208,8 +220,8 @@ export async function POST(request: NextRequest) {
       extractedCue: result.createdCue,
       rateLimit: {
         limit: usage.limit,
-        used: usage.used + 1,
-        remaining: Math.max(0, usage.remaining - 1),
+        used: result.usedAfter,
+        remaining: Math.max(0, usage.limit - result.usedAfter),
       },
     });
   } catch (error) {

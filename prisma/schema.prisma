@@ -86,3 +86,29 @@ model PushSubscription {
 
   @@index([userId])
 }
+
+model DailyUsage {
+  id        String   @id @default(cuid())
+  scopeKey  String   // e.g. "user:<userId>" or "device:<deviceId>" or "fp:<sha256>"
+  dateKey   String   // YYYY-MM-DD in Asia/Kolkata
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([scopeKey, dateKey])
+  @@index([dateKey])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // "CARD_RATING" | "GENERAL"
+  helpful   Boolean? // used for CARD_RATING
+  category  String?  // e.g. "Feature Idea", "Bug", "AI Quality", "UI / Design", or quick tag like "Missed context"
+  rating    Int?     // optional 1-5 score for GENERAL
+  comment   String?  @db.Text
+  messageId String?  // optional reference ID only (never store chat content)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([type])
+}

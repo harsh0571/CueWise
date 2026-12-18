@@ -752,6 +752,8 @@ export function ChatInterface({
                 <div key={msg.id} className="w-full">
                   <CueAnalysisCard
                     analysis={msg.analysis}
+                    messageId={msg.id}
+                    onUnauthorized={onUnauthorized}
                     onUseClarifyingPrompt={(prefix) => setInput(prefix)}
                   />
                 </div>

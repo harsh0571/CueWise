@@ -287,3 +287,49 @@ export const PATTERN_INSIGHT_JSON_SCHEMA = {
     weeklyFocus: { type: "string" },
   },
 } as const;
+
+export const FEEDBACK_TYPES = ["CARD_RATING", "GENERAL"] as const;
+export type FeedbackTypeValue = (typeof FEEDBACK_TYPES)[number];
+
+export const GENERAL_FEEDBACK_CATEGORIES = [
+  "Feature Idea",
+  "Bug",
+  "AI Quality",
+  "UI / Design",
+  "Other",
+] as const;
+
+export const CARD_NEGATIVE_TAGS = [
+  "Missed context",
+  "Too harsh / off-tone",
+  "Confusing draft",
+  "Other",
+] as const;
+
+export const CreateFeedbackSchema = z
+  .object({
+    type: z.enum(FEEDBACK_TYPES),
+    helpful: z.boolean().optional(),
+    category: z.string().trim().max(60).optional(),
+    rating: z.number().int().min(1).max(5).optional(),
+    comment: z.string().trim().max(1000).optional(),
+    messageId: z.string().trim().min(1).max(120).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type === "CARD_RATING" && data.helpful === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "helpful boolean is required for CARD_RATING.",
+      });
+    }
+    if (
+      data.type === "GENERAL" &&
+      data.rating === undefined &&
+      !data.comment
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please add a rating or a brief comment.",
+      });
+    }
+  });
