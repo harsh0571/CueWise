@@ -19,6 +19,8 @@ import {
 } from "@/lib/rateLimit";
 import {
   ChatRequestSchema,
+  getImageDataUriBytes,
+  MAX_SCREENSHOT_BYTES,
   validateImageDataUri,
   type RelationshipStageValue,
   type UserGoalValue,
@@ -54,19 +56,46 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { profileId, message, imageDataUri, persistImage } = parsed.data;
-  if (!message && !imageDataUri) {
+  const {
+    profileId,
+    message,
+    imageDataUri,
+    images,
+    persistImage,
+    swapSenderReceiver,
+  } = parsed.data;
+
+  const normalizedImages =
+    images && images.length > 0
+      ? images
+      : imageDataUri
+        ? [imageDataUri]
+        : [];
+
+  if (!message && normalizedImages.length === 0) {
     return NextResponse.json(
       { error: "Please enter a message, voice note, or chat screenshot." },
       { status: 400 }
     );
   }
 
-  if (imageDataUri) {
-    const imageError = validateImageDataUri(imageDataUri);
+  let totalImageBytes = 0;
+  for (const img of normalizedImages) {
+    const imageError = validateImageDataUri(img);
     if (imageError) {
       return NextResponse.json({ error: imageError }, { status: 400 });
     }
+    totalImageBytes += getImageDataUriBytes(img);
+  }
+
+  if (totalImageBytes > MAX_SCREENSHOT_BYTES) {
+    return NextResponse.json(
+      {
+        error:
+          "Combined screenshots exceed the 4 MB request limit. Please remove or crop an image.",
+      },
+      { status: 400 }
+    );
   }
 
   const azureStatus = getAzureConfigStatus();
@@ -140,11 +169,15 @@ export async function POST(request: NextRequest) {
       },
       history,
       userMessage: message,
-      imageDataUri,
+      images: normalizedImages,
+      swapSenderReceiver,
     });
 
-    const userContent =
-      message || "[Uploaded chat screenshot for tone & pattern analysis]";
+    const fallbackImageText =
+      normalizedImages.length > 1
+        ? `[Uploaded ${normalizedImages.length} chat screenshots in chronological order]`
+        : "[Uploaded chat screenshot for tone & pattern analysis]";
+    const userContent = message || fallbackImageText;
     const assistantContent = summarizeAnalysisForHistory(analysis);
 
     const scopeKeys = resolveRateLimitScopeKeys(auth.user.id, request);
@@ -155,8 +188,9 @@ export async function POST(request: NextRequest) {
           profileId,
           role: "USER",
           content: userContent,
-          hasImage: Boolean(imageDataUri),
-          imageDataUri: persistImage && imageDataUri ? imageDataUri : null,
+          hasImage: normalizedImages.length > 0,
+          imageDataUri:
+            persistImage && normalizedImages[0] ? normalizedImages[0] : null,
         },
       });
 
@@ -207,6 +241,7 @@ export async function POST(request: NextRequest) {
         content: result.userMsg.content,
         hasImage: result.userMsg.hasImage,
         imageDataUri: result.userMsg.imageDataUri,
+        imageCount: normalizedImages.length,
         analysis: null,
         createdAt: result.userMsg.createdAt,
       },

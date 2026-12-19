@@ -128,9 +128,9 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-rose-200/80 bg-rose-50/75 px-3.5 py-2.5 text-xs text-[#2A161F] shadow-2xs">
+    <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-3.5 py-2.5 text-xs text-stone-900 shadow-2xs">
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-rose-600 border border-rose-100">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-rose-700">
           {deferredPrompt ? (
             <Smartphone className="h-4 w-4" />
           ) : (
@@ -140,15 +140,15 @@ export function InstallBanner() {
 
         {deferredPrompt ? (
           <div className="min-w-0">
-            <p className="font-semibold text-[#2A161F]">
+            <p className="font-semibold text-stone-900">
               Install Dilwise on your device
             </p>
-            <p className="text-[11px] text-[#735562] truncate">
+            <p className="text-[11px] text-stone-500 truncate">
               Quick home-screen access &amp; discreet reflection nudges.
             </p>
           </div>
         ) : (
-          <p className="text-xs leading-snug text-[#2A161F]">
+          <p className="text-xs leading-snug text-stone-800">
             Add Dilwise to your Home Screen: tap{" "}
             <span className="font-semibold">Share → Add to Home Screen</span>{" "}
             for full-screen access &amp; notifications.
@@ -161,10 +161,10 @@ export function InstallBanner() {
           <button
             type="button"
             onClick={handleInstallClick}
-            className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:from-rose-600 hover:to-pink-700 transition-all"
+            className="inline-flex items-center gap-1 rounded-xl bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 transition-colors"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Install App</span>
+            <span>Install</span>
           </button>
         )}
 
@@ -172,7 +172,7 @@ export function InstallBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install banner"
-          className="rounded-lg p-1 text-[#735562] hover:bg-rose-100 hover:text-[#2A161F] transition-colors"
+          className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition-colors"
         >
           <X className="h-3.5 w-3.5" />
         </button>

@@ -31,7 +31,7 @@ export function SafetyBanner({ guidance, disclaimerNote }: SafetyBannerProps) {
     guidance?.headline || "Your safety and well-being come first";
   const body =
     guidance?.guidance ||
-    "Some details you shared point toward potential coercion, intimidation, abuse, or acute distress. Standard dating analysis has been paused so you can focus on staying safe and getting grounded human support.";
+    "Some details you shared point toward coercion, intimidation, abuse, or acute distress. Standard dating analysis is paused so you can focus on staying safe and getting human support.";
   const resources =
     guidance?.resources && guidance.resources.length > 0
       ? guidance.resources
@@ -40,51 +40,47 @@ export function SafetyBanner({ guidance, disclaimerNote }: SafetyBannerProps) {
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-red-200 bg-red-50/90 p-4 sm:p-5 text-[#2A161F] shadow-sm space-y-4"
+      className="rounded-2xl border border-red-200 bg-red-50/70 p-4 sm:p-5 text-stone-900 space-y-4"
     >
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
-          <ShieldAlert className="h-5 w-5" />
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700">
+          <ShieldAlert className="h-4 w-4" />
         </div>
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-red-700">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-red-700">
             Safety &amp; Support
           </p>
-          <h3 className="text-base font-semibold text-[#2A161F]">{headline}</h3>
-          <p className="text-sm leading-relaxed text-[#4E3540]">{body}</p>
+          <h3 className="text-sm font-semibold text-stone-900">{headline}</h3>
+          <p className="text-sm leading-relaxed text-stone-700">{body}</p>
         </div>
       </div>
 
-      <div className="space-y-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#735562]">
-          <HeartHandshake className="h-4 w-4 text-red-600" />
-          <span>Support Resources</span>
+      <div className="space-y-2 border-t border-red-200/70 pt-3">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+          <HeartHandshake className="h-3.5 w-3.5 text-red-700" />
+          <span>Confidential Support</span>
         </div>
-        <div className="grid gap-2.5">
+        <ul className="space-y-2">
           {resources.map((res, idx) => (
-            <div
+            <li
               key={`${res.name}-${idx}`}
-              className="rounded-xl border border-red-200/80 bg-white p-3"
+              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-[#2A161F]">
-                  {res.name}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
-                  <PhoneCall className="h-3 w-3" />
-                  {res.contact}
-                </span>
+              <div>
+                <span className="font-semibold text-stone-900">{res.name}</span>
+                <span className="text-stone-600"> — {res.description}</span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#735562]">
-                {res.description}
-              </p>
-            </div>
+              <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-0.5 font-medium text-red-800 border border-red-200/80">
+                <PhoneCall className="h-3 w-3" />
+                {res.contact}
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
       {disclaimerNote && (
-        <p className="border-t border-red-200/70 pt-2.5 text-[11px] leading-relaxed text-[#735562]">
+        <p className="text-[11px] leading-relaxed text-stone-500">
           {disclaimerNote}
         </p>
       )}

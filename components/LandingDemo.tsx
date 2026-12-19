@@ -156,7 +156,7 @@ export function LandingDemo() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl border border-rose-100 bg-white p-4 sm:p-6 shadow-xl shadow-rose-100/60 space-y-4">
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
         {/* 3 Clickable Scenario Tabs */}
         <div
           role="tablist"
@@ -172,10 +172,10 @@ export function LandingDemo() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(item.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`h-8 shrink-0 rounded-xl border px-3 text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs shadow-rose-200/80"
-                    : "border border-rose-100 bg-[#FFFBFB] text-[#735562] hover:border-rose-200 hover:bg-rose-50/70 hover:text-[#2A161F]"
+                    ? "border-rose-700 bg-rose-50 text-rose-800"
+                    : "border-stone-200 bg-white text-stone-600 hover:border-stone-300 hover:bg-stone-50 hover:text-stone-900"
                 }`}
               >
                 {item.tabLabel}
@@ -185,23 +185,23 @@ export function LandingDemo() {
         </div>
 
         {/* Mock Profile & Calibration Badge Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100/80 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-xs font-bold text-rose-600">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 text-xs font-semibold text-stone-700">
               {scenario.profileLabel[0]}
             </span>
             <div>
-              <p className="text-xs font-semibold text-[#2A161F]">
+              <p className="text-xs font-semibold text-stone-900">
                 {scenario.profileLabel}
               </p>
-              <p className="text-[11px] text-[#735562]">
+              <p className="text-[11px] text-stone-500">
                 {scenario.goalLabel}
               </p>
             </div>
           </div>
 
           <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${BADGE_STYLES[scenario.badgeKind]}`}
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-medium ${BADGE_STYLES[scenario.badgeKind]}`}
           >
             {scenario.badgeKind === "yellow" && (
               <AlertTriangle className="h-3 w-3 text-amber-600" />
@@ -210,7 +210,7 @@ export function LandingDemo() {
               <CheckCircle2 className="h-3 w-3 text-emerald-600" />
             )}
             {scenario.badgeKind === "antisycophancy" && (
-              <ShieldCheck className="h-3 w-3 text-rose-600" />
+              <ShieldCheck className="h-3 w-3 text-rose-700" />
             )}
             <span>{scenario.badgeLabel}</span>
           </span>
@@ -218,33 +218,33 @@ export function LandingDemo() {
 
         {/* User Prompt Bubble */}
         <div className="flex justify-end">
-          <div className="max-w-[92%] rounded-2xl rounded-br-md bg-[#2A161F] px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed text-white shadow-2xs">
+          <div className="max-w-[92%] rounded-2xl rounded-br-md bg-stone-900 px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed text-white">
             {scenario.userPrompt}
           </div>
         </div>
 
-        {/* Facts vs Assumptions */}
+        {/* Clean Read & Key Signals */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#735562]">
-            <Scale className="h-3.5 w-3.5 text-rose-500" />
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+            <Scale className="h-3.5 w-3.5 text-rose-700" />
             <span>Facts vs. Assumptions</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1">
-              <p className="text-[11px] font-semibold text-[#2A161F]">
+            <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3 space-y-1">
+              <p className="text-[11px] font-semibold text-stone-900">
                 Observed Facts
               </p>
-              <ul className="space-y-1 text-xs leading-relaxed text-[#735562] list-disc pl-4">
+              <ul className="space-y-1 text-xs leading-relaxed text-stone-600 list-disc pl-4">
                 {scenario.facts.map((fact, idx) => (
                   <li key={idx}>{fact}</li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1">
-              <p className="text-[11px] font-semibold text-[#2A161F]">
+            <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3 space-y-1">
+              <p className="text-[11px] font-semibold text-stone-900">
                 Assumptions to Check
               </p>
-              <ul className="space-y-1 text-xs leading-relaxed text-[#735562] list-disc pl-4">
+              <ul className="space-y-1 text-xs leading-relaxed text-stone-600 list-disc pl-4">
                 {scenario.assumptions.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -259,20 +259,20 @@ export function LandingDemo() {
             type="button"
             aria-expanded={showOtherSide}
             onClick={() => setShowOtherSide((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:border-rose-300 hover:bg-rose-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 transition-colors"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5 text-rose-500" />
+            <ArrowLeftRight className="h-3.5 w-3.5 text-stone-500" />
             <span>
               {showOtherSide ? "Hide the other side" : "Show the other side"}
             </span>
           </button>
 
           {showOtherSide && (
-            <div className="rounded-2xl border border-rose-200/80 bg-rose-50/60 p-3 space-y-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-700">
+            <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                 Their Perspective &amp; Potential Blind Spot
               </p>
-              <p className="text-xs leading-relaxed text-[#2A161F]">
+              <p className="text-xs leading-relaxed text-stone-800">
                 {scenario.otherSide}
               </p>
             </div>
@@ -280,16 +280,16 @@ export function LandingDemo() {
         </div>
 
         {/* Interactive Suggested Message Draft with Copy */}
-        <div className="rounded-2xl border border-rose-200/80 bg-pink-50/70 p-3.5 space-y-2">
+        <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-800">
-              <MessageSquareHeart className="h-3.5 w-3.5 text-rose-600" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700">
+              <MessageSquareHeart className="h-3.5 w-3.5" />
               Suggested Message Draft
             </span>
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition-colors"
             >
               {copied ? (
                 <>
@@ -304,13 +304,13 @@ export function LandingDemo() {
               )}
             </button>
           </div>
-          <p className="text-xs sm:text-[13px] italic leading-relaxed text-[#2A161F]">
+          <p className="text-xs sm:text-[13px] leading-relaxed text-stone-900">
             &ldquo;{scenario.messageDraft}&rdquo;
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-[#735562]">
-          <BookmarkCheck className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+        <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
+          <BookmarkCheck className="h-3.5 w-3.5 shrink-0 text-rose-700" />
           <span>{scenario.timelineNote}</span>
         </div>
       </div>
@@ -318,7 +318,7 @@ export function LandingDemo() {
       {/* 2. "Try Your Own Moment" Zero-Friction Funnel */}
       <form
         onSubmit={handleTryMomentSubmit}
-        className="rounded-2xl border border-rose-200 bg-white p-3 sm:p-3.5 shadow-sm shadow-rose-100/50 space-y-2"
+        className="rounded-2xl border border-stone-200 bg-white p-3 sm:p-3.5 shadow-xs space-y-2"
       >
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <input
@@ -330,11 +330,11 @@ export function LandingDemo() {
             }}
             placeholder="Paste a confusing text or describe what happened..."
             aria-label="Paste a confusing text or describe what happened"
-            className="flex-1 rounded-xl border border-rose-100 bg-[#FFFBFB] px-3.5 py-2.5 text-xs sm:text-sm text-[#2A161F] placeholder:text-[#735562]/70 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+            className="flex-1 rounded-xl border border-stone-200 bg-[#FAF9F7] px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/15"
           />
           <button
             type="submit"
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 transition-all"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-rose-800 transition-colors"
           >
             <span>Analyze Privately</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -344,8 +344,8 @@ export function LandingDemo() {
         {draftError ? (
           <p className="px-1 text-[11px] text-red-600">{draftError}</p>
         ) : (
-          <p className="flex items-center gap-1.5 px-1 text-[11px] text-[#735562]">
-            <Lock className="h-3 w-3 shrink-0 text-rose-500" />
+          <p className="flex items-center gap-1.5 px-1 text-[11px] text-stone-500">
+            <Lock className="h-3 w-3 shrink-0 text-stone-400" />
             <span>
               Your text stays in your browser until you create a free private
               account.

@@ -101,25 +101,25 @@ export function FeedbackModal({
       aria-modal="true"
       aria-labelledby="quick-feedback-title"
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A161F]/40 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4 backdrop-blur-[1px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-5 sm:p-6 shadow-xl space-y-4 text-[#2A161F]"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-xl space-y-4 text-stone-900"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-rose-700">
               <MessageSquarePlus className="h-5 w-5" />
             </div>
             <div>
               <h2
                 id="quick-feedback-title"
-                className="text-base font-semibold text-[#2A161F]"
+                className="text-base font-semibold text-stone-900"
               >
                 Share Quick Feedback
               </h2>
-              <p className="text-xs text-[#735562]">
+              <p className="text-xs text-stone-500">
                 Help shape Dilwise while we&apos;re in early access.
               </p>
             </div>
@@ -129,7 +129,7 @@ export function FeedbackModal({
             type="button"
             onClick={handleClose}
             aria-label="Close feedback modal"
-            className="rounded-lg p-1 text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] transition-colors"
+            className="rounded-xl p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -137,14 +137,14 @@ export function FeedbackModal({
 
         {submitted ? (
           <div className="space-y-4 py-2 text-center">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[#2A161F]">
+              <p className="text-sm font-semibold text-stone-900">
                 Thank you for sharing!
               </p>
-              <p className="text-xs leading-relaxed text-[#735562]">
+              <p className="text-xs leading-relaxed text-stone-500">
                 Your feedback has been saved and helps make Dilwise calmer and
                 more helpful.
               </p>
@@ -152,7 +152,7 @@ export function FeedbackModal({
             <button
               type="button"
               onClick={handleClose}
-              className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white hover:from-rose-600 hover:to-pink-700 transition-all"
+              className="w-full rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 transition-colors"
             >
               Done
             </button>
@@ -161,9 +161,9 @@ export function FeedbackModal({
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Optional 1-5 Rating */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#2A161F]">
+              <label className="block text-xs font-medium text-stone-800">
                 How is Dilwise feeling so far?{" "}
-                <span className="font-normal text-[#735562]">(optional)</span>
+                <span className="font-normal text-stone-500">(optional)</span>
               </label>
               <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => {
@@ -176,8 +176,8 @@ export function FeedbackModal({
                       aria-label={`Rate ${star} out of 5`}
                       className={`rounded-xl border p-2 transition-colors ${
                         active
-                          ? "border-rose-300 bg-rose-50 text-rose-500"
-                          : "border-rose-100 bg-[#FFFBFB] text-rose-200 hover:border-rose-200 hover:text-rose-400"
+                          ? "border-rose-700 bg-rose-50 text-rose-700"
+                          : "border-stone-200 bg-white text-stone-300 hover:border-stone-300 hover:text-stone-500"
                       }`}
                     >
                       <Star
@@ -192,7 +192,7 @@ export function FeedbackModal({
 
             {/* Category Pills */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#2A161F]">
+              <label className="block text-xs font-medium text-stone-800">
                 Topic
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -203,10 +203,10 @@ export function FeedbackModal({
                       key={cat}
                       type="button"
                       onClick={() => setCategory(cat)}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      className={`h-8 rounded-xl border px-3 text-xs font-medium transition-colors ${
                         active
-                          ? "border-rose-300 bg-rose-600 text-white"
-                          : "border-rose-100 bg-[#FFFBFB] text-[#735562] hover:border-rose-200 hover:bg-rose-50"
+                          ? "border-rose-700 bg-rose-50 text-rose-800"
+                          : "border-stone-200 bg-white text-stone-600 hover:border-stone-300 hover:bg-stone-50"
                       }`}
                     >
                       {cat}
@@ -220,7 +220,7 @@ export function FeedbackModal({
             <div className="space-y-1.5">
               <label
                 htmlFor="feedback-comment"
-                className="block text-xs font-semibold text-[#2A161F]"
+                className="block text-xs font-medium text-stone-800"
               >
                 Your thoughts
               </label>
@@ -231,7 +231,7 @@ export function FeedbackModal({
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Share an idea, rough edge, or what's working well..."
-                className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
               />
             </div>
 
@@ -242,8 +242,8 @@ export function FeedbackModal({
               </div>
             )}
 
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[#735562]">
-              <Lock className="mt-0.5 h-3 w-3 shrink-0 text-rose-500" />
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-stone-500">
+              <Lock className="mt-0.5 h-3 w-3 shrink-0 text-stone-400" />
               <span>
                 Only your rating, topic, and note are saved—no chat messages or
                 profile names are attached.
@@ -255,14 +255,14 @@ export function FeedbackModal({
                 type="button"
                 onClick={handleClose}
                 disabled={submitting}
-                className="rounded-xl border border-rose-100 px-3.5 py-2 text-xs font-medium text-[#735562] hover:bg-rose-50"
+                className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-stone-600 hover:bg-stone-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>{submitting ? "Sending..." : "Send Feedback"}</span>
@@ -278,24 +278,37 @@ export function FeedbackModal({
 
 interface FeedbackModalTriggerProps {
   onUnauthorized?: () => void;
+  variant?: "pill" | "sidebar";
 }
 
 export function FeedbackModalTrigger({
   onUnauthorized,
+  variant = "pill",
 }: FeedbackModalTriggerProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title="Share quick feedback"
-        className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
-      >
-        <MessageSquarePlus className="h-3.5 w-3.5 text-rose-500" />
-        <span className="hidden sm:inline">Feedback</span>
-      </button>
+      {variant === "sidebar" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-200/50 hover:text-stone-900 transition-colors cursor-pointer"
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5 text-stone-500" />
+          <span>Share Feedback</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          title="Share quick feedback"
+          className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50 hover:text-stone-900 transition-colors cursor-pointer"
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5 text-rose-700" />
+          <span className="hidden sm:inline">Feedback</span>
+        </button>
+      )}
       <FeedbackModal
         open={open}
         onClose={() => setOpen(false)}

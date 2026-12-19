@@ -66,6 +66,8 @@ export interface AnalyzeCueInput {
   history: HistoryTurn[];
   userMessage: string;
   imageDataUri?: string;
+  images?: string[];
+  swapSenderReceiver?: boolean;
 }
 
 export type AzureEndpointMode =
@@ -197,24 +199,57 @@ export async function analyzeBehavioralCue(
   }
 
   const trimmedText = input.userMessage.trim();
-  if (input.imageDataUri) {
+  const imageList =
+    input.images && input.images.length > 0
+      ? input.images
+      : input.imageDataUri
+        ? [input.imageDataUri]
+        : [];
+
+  if (imageList.length > 0) {
+    const swapInstruction = input.swapSenderReceiver
+      ? "IMPORTANT SENDER/RECEIVER OVERRIDE: The user indicated that sender/receiver bubble attribution was reversed. For this analysis, treat LEFT-aligned / incoming bubbles as the User ('You') and RIGHT-aligned / outgoing bubbles as the Other Person. Re-evaluate intent, effort, and replies accordingly, and note the swapped perspective concisely in perspectiveNote.\n\n"
+      : "";
+
+    const chronologicalHeader =
+      imageList.length > 1
+        ? `Attached are ${imageList.length} chat screenshots in chronological order (Screenshot 1 through Screenshot ${imageList.length}). Read them in sequence from Screenshot 1 to Screenshot ${imageList.length}.\n\n`
+        : "";
+
+    const defaultVisionPrompt =
+      imageList.length > 1
+        ? "Please analyze these chat screenshots in chronological order for communication tone, effort balance, who initiated or asked questions, and behavioral cues."
+        : "Please analyze this chat screenshot for communication tone, effort balance, who initiated or asked questions, and behavioral cues.";
+
+    const contentParts: Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string; detail: "high" } }
+    > = [
+      {
+        type: "text",
+        text: `${swapInstruction}${chronologicalHeader}${trimmedText || defaultVisionPrompt}`,
+      },
+    ];
+
+    imageList.forEach((imgUrl, idx) => {
+      if (imageList.length > 1) {
+        contentParts.push({
+          type: "text",
+          text: `Screenshot ${idx + 1} of ${imageList.length}:`,
+        });
+      }
+      contentParts.push({
+        type: "image_url",
+        image_url: {
+          url: imgUrl,
+          detail: "high",
+        },
+      });
+    });
+
     messages.push({
       role: "user",
-      content: [
-        {
-          type: "text",
-          text:
-            trimmedText ||
-            "Please analyze this chat screenshot for communication tone, effort balance, and behavioral cues.",
-        },
-        {
-          type: "image_url",
-          image_url: {
-            url: input.imageDataUri,
-            detail: "high",
-          },
-        },
-      ],
+      content: contentParts,
     });
   } else {
     messages.push({
@@ -276,6 +311,13 @@ export function summarizeAnalysisForHistory(
 
   if (analysis.responseMode === "CHAT" && analysis.chatReply?.trim()) {
     return analysis.chatReply.trim();
+  }
+
+  if (analysis.theRead?.trim()) {
+    const next = analysis.recommendedNextStep.action?.trim();
+    return next
+      ? `${analysis.theRead.trim()} Next move: ${next}`
+      : analysis.theRead.trim();
   }
 
   const facts = analysis.factsVsAssumptions.facts.slice(0, 2).join("; ");

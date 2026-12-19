@@ -11,9 +11,9 @@ export type RelationshipStageValue = (typeof RELATIONSHIP_STAGES)[number];
 
 export const STAGE_LABELS: Record<RelationshipStageValue, string> = {
   CRUSH: "Crush",
-  TALKING_STAGE: "Talking Stage",
+  TALKING_STAGE: "Talking",
   SITUATIONSHIP: "Situationship",
-  COMMITTED_PARTNER: "Committed Partner",
+  COMMITTED_PARTNER: "Committed",
 };
 
 export const USER_GOALS = [
@@ -90,6 +90,9 @@ export const CueWiseResponseSchema = z.object({
   }),
   plausibleInterpretations: z.array(InterpretationSchema),
   otherSidePerspective: z.string().nullable().optional(),
+  perspectiveNote: z.string().nullable().optional(),
+  theRead: z.string().optional(),
+  keySignals: z.array(z.string()).max(4).optional(),
   recommendedNextStep: z.object({
     action: z.string(),
     rationale: z.string(),
@@ -113,6 +116,9 @@ export const CUE_WISE_JSON_SCHEMA = {
     "chatReply",
     "safetyTriggered",
     "safetyGuidance",
+    "perspectiveNote",
+    "theRead",
+    "keySignals",
     "clarifyingQuestions",
     "factsVsAssumptions",
     "signalBreakdown",
@@ -157,6 +163,14 @@ export const CUE_WISE_JSON_SCHEMA = {
           },
         },
       ],
+    },
+    perspectiveNote: {
+      anyOf: [{ type: "null" }, { type: "string" }],
+    },
+    theRead: { type: "string" },
+    keySignals: {
+      type: "array",
+      items: { type: "string" },
     },
     clarifyingQuestions: {
       type: "array",
@@ -232,8 +246,8 @@ export const CreateProfileSchema = z.object({
   nickname: z
     .string()
     .trim()
-    .min(1, "Please enter an anonymous nickname.")
-    .max(40, "Nickname must be 40 characters or fewer."),
+    .min(1, "Please enter a name or nickname.")
+    .max(80, "Name must be 80 characters or fewer."),
   stage: z.enum(RELATIONSHIP_STAGES),
   goal: z.enum(USER_GOALS),
 });
@@ -247,9 +261,16 @@ export const UpdateProfileSchema = CreateProfileSchema.partial().refine(
 );
 
 export const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024; // 4 MB
+export const MAX_SCREENSHOTS_PER_MESSAGE = 5;
 
 const ALLOWED_IMAGE_DATA_URI_RE =
   /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
+
+export function getImageDataUriBytes(dataUri: string): number {
+  const match = ALLOWED_IMAGE_DATA_URI_RE.exec(dataUri);
+  if (!match) return 0;
+  return Buffer.from(match[2], "base64").byteLength;
+}
 
 export function validateImageDataUri(dataUri: string): string | null {
   const match = ALLOWED_IMAGE_DATA_URI_RE.exec(dataUri);
@@ -268,7 +289,15 @@ export const ChatRequestSchema = z.object({
   profileId: z.string().min(1, "Active profile ID is required."),
   message: z.string().trim().max(4000, "Message is too long."),
   imageDataUri: z.string().max(7_000_000, "Screenshot exceeds the 4 MB limit.").optional(),
+  images: z
+    .array(z.string().max(7_000_000, "Each screenshot must be under 4 MB."))
+    .max(
+      MAX_SCREENSHOTS_PER_MESSAGE,
+      `You can attach up to ${MAX_SCREENSHOTS_PER_MESSAGE} screenshots per message.`
+    )
+    .optional(),
   persistImage: z.boolean().optional().default(false),
+  swapSenderReceiver: z.boolean().optional().default(false),
 });
 
 export const CreateCueSchema = z.object({

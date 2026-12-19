@@ -25,6 +25,8 @@ export interface ChatMessageItem {
   content: string;
   hasImage: boolean;
   imageDataUri: string | null;
+  imageDataUris?: string[];
+  imageCount?: number;
   analysis: CueWiseResponse | null;
   createdAt: string;
 }

@@ -12,13 +12,12 @@ import {
 } from "lucide-react";
 import {
   GOAL_LABELS,
-  RELATIONSHIP_STAGES,
   STAGE_LABELS,
-  USER_GOALS,
   type RelationshipStageValue,
   type UserGoalValue,
 } from "@/lib/schemas";
 import type { ProfileSummary } from "@/lib/types";
+import { GoalPillSelector, StagePillSelector } from "./StagePillSelector";
 
 interface ProfileSwitcherProps {
   profiles: ProfileSummary[];
@@ -295,56 +294,35 @@ export function ProfileSwitcher({
               Use an alias or initials (e.g., &ldquo;Alex&rdquo; or &ldquo;Crush #1&rdquo;) to keep things private.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="mt-4 space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#2A161F]">
-                  Anonymous Nickname
+                <label className="block text-xs font-medium text-stone-700">
+                  Name or Nickname
                 </label>
                 <input
                   type="text"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  placeholder="e.g., Alex or Crush #1"
-                  maxLength={40}
-                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  placeholder="Any name or alias (e.g., Alex, Crush #1)"
+                  maxLength={80}
+                  className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#2A161F]">
-                  Relationship Stage
-                </label>
-                <select
-                  value={stage}
-                  onChange={(e) =>
-                    setStage(e.target.value as RelationshipStageValue)
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
-                >
-                  {RELATIONSHIP_STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {STAGE_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <StagePillSelector
+                label="Relationship Stage"
+                value={stage}
+                onChange={setStage}
+                disabled={submitting}
+              />
 
-              <div>
-                <label className="block text-xs font-semibold text-[#2A161F]">
-                  Your Current Goal
-                </label>
-                <select
-                  value={goal}
-                  onChange={(e) => setGoal(e.target.value as UserGoalValue)}
-                  className="mt-1.5 w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2.5 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
-                >
-                  {USER_GOALS.map((g) => (
-                    <option key={g} value={g}>
-                      {GOAL_LABELS[g]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <GoalPillSelector
+                label="Your Current Goal"
+                value={goal}
+                onChange={setGoal}
+                disabled={submitting}
+              />
 
               {formError && (
                 <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -356,14 +334,14 @@ export function ProfileSwitcher({
                 <button
                   type="button"
                   onClick={() => setModalMode(null)}
-                  className="rounded-xl border border-rose-100 px-3.5 py-2 text-xs font-medium text-[#735562] hover:bg-rose-50"
+                  className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-stone-600 hover:bg-stone-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 disabled:opacity-50"
+                  className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
                 >
                   {submitting
                     ? "Saving..."
@@ -372,7 +350,8 @@ export function ProfileSwitcher({
                       : "Save Changes"}
                 </button>
               </div>
-            </form>
+              </form>
+            </div>
             </div>
           </div>,
           document.body

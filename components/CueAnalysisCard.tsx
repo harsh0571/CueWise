@@ -2,17 +2,10 @@
 
 import { useState } from "react";
 import {
-  AlertOctagon,
-  AlertTriangle,
   ArrowLeftRight,
-  BookmarkCheck,
   Check,
-  CheckCircle2,
-  Compass,
   Copy,
-  HelpCircle,
-  MessageSquareQuote,
-  Scale,
+  Loader2,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -22,25 +15,53 @@ import { SafetyBanner } from "./SafetyBanner";
 interface CueAnalysisCardProps {
   analysis: CueWiseResponse;
   messageId?: string;
+  hasScreenshots?: boolean;
+  isSwappedPerspective?: boolean;
+  swapping?: boolean;
+  onSwapPerspective?: () => void;
   onUnauthorized?: () => void;
   onUseClarifyingPrompt?: (question: string) => void;
 }
 
-const LIKELIHOOD_STYLES: Record<"High" | "Medium" | "Low", string> = {
-  High: "bg-rose-50 text-rose-700 border-rose-200",
-  Medium: "bg-[#FFFBFB] text-[#735562] border-rose-100",
-  Low: "bg-[#FFFBFB] text-[#735562]/80 border-rose-100/80",
+const FLAG_DOT: Record<"GREEN" | "YELLOW" | "RED", string> = {
+  GREEN: "bg-emerald-600",
+  YELLOW: "bg-amber-500",
+  RED: "bg-red-600",
 };
 
-const FLAG_STYLES = {
-  GREEN: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  YELLOW: "bg-amber-50 text-amber-800 border-amber-200",
-  RED: "bg-red-50 text-red-800 border-red-300",
-};
+function deriveRead(analysis: CueWiseResponse): string {
+  if (analysis.theRead?.trim()) {
+    return analysis.theRead.trim();
+  }
+  const topInterp = analysis.plausibleInterpretations[0]?.explanation?.trim();
+  if (topInterp) return topInterp;
+  const firstFact = analysis.factsVsAssumptions.facts[0]?.trim();
+  if (firstFact) return firstFact;
+  return analysis.recommendedNextStep.rationale.trim();
+}
+
+function deriveKeySignals(analysis: CueWiseResponse): string[] {
+  if (analysis.keySignals && analysis.keySignals.length > 0) {
+    return analysis.keySignals.slice(0, 3);
+  }
+  const combined = [
+    ...analysis.signalBreakdown.redFlags,
+    ...analysis.signalBreakdown.yellowFlags,
+    ...analysis.signalBreakdown.greenFlags,
+    ...analysis.factsVsAssumptions.facts,
+  ]
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return combined.slice(0, 3);
+}
 
 export function CueAnalysisCard({
   analysis,
   messageId,
+  hasScreenshots = false,
+  isSwappedPerspective = false,
+  swapping = false,
+  onSwapPerspective,
   onUnauthorized,
   onUseClarifyingPrompt,
 }: CueAnalysisCardProps) {
@@ -61,10 +82,8 @@ export function CueAnalysisCard({
 
   if (analysis.responseMode === "CHAT" && analysis.chatReply?.trim()) {
     return (
-      <div className="flex justify-start">
-        <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-bl-md border border-rose-200/80 bg-white px-4 py-3 text-sm leading-relaxed text-[#2A161F] shadow-xs shadow-rose-100/40">
-          <p className="whitespace-pre-wrap">{analysis.chatReply.trim()}</p>
-        </div>
+      <div className="max-w-[90%] text-sm leading-relaxed text-stone-800">
+        <p className="whitespace-pre-wrap">{analysis.chatReply.trim()}</p>
       </div>
     );
   }
@@ -107,279 +126,196 @@ export function CueAnalysisCard({
         onUnauthorized?.();
       }
     } catch {
-      // Keep card interaction lightweight and non-intrusive
+      // Non-blocking feedback interaction
     } finally {
       setSavingVote(false);
     }
   };
 
-  const hasSignals =
-    analysis.signalBreakdown.greenFlags.length > 0 ||
-    analysis.signalBreakdown.yellowFlags.length > 0 ||
-    analysis.signalBreakdown.redFlags.length > 0;
+  const theRead = deriveRead(analysis);
+  const signals = deriveKeySignals(analysis);
+  const nextAction = analysis.recommendedNextStep.action?.trim();
+  const nextRationale = analysis.recommendedNextStep.rationale?.trim();
+  const draft = analysis.recommendedNextStep.suggestedMessageDraft?.trim();
 
   return (
-    <div className="rounded-2xl border border-rose-100 bg-white p-4 sm:p-5 shadow-sm shadow-rose-100/40 space-y-4 text-[#2A161F]">
-      {/* 1. Clarifying Check */}
-      {analysis.clarifyingQuestions.length > 0 && (
-        <section className="rounded-xl border border-rose-200/80 bg-rose-50/70 p-3.5 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
-            <HelpCircle className="h-4 w-4 shrink-0" />
-            <span>Clarifying Check</span>
-          </div>
-          <ul className="space-y-1.5">
-            {analysis.clarifyingQuestions.map((q, idx) => (
-              <li
-                key={idx}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-sm text-[#2A161F]"
-              >
-                <span>{q}</span>
-                {onUseClarifyingPrompt && (
-                  <button
-                    type="button"
-                    onClick={() => onUseClarifyingPrompt(`To clarify: `)}
-                    className="self-start shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors"
-                  >
-                    Answer this
-                  </button>
-                )}
+    <div className="space-y-4 rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 text-stone-900 shadow-2xs">
+      {/* Optional 1-line screenshot sender/receiver assumption */}
+      {analysis.perspectiveNote?.trim() && (
+        <p className="text-xs italic text-stone-500">
+          {analysis.perspectiveNote.trim()}
+        </p>
+      )}
+
+      {/* 1. The Read (2 sentences max) */}
+      <section className="space-y-1">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+          The Read
+        </h3>
+        <p className="text-sm leading-relaxed text-stone-900">{theRead}</p>
+      </section>
+
+      {/* 2. Key Signals (2-3 tight bullets) */}
+      {signals.length > 0 && (
+        <section className="space-y-1.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+            Key Signals
+          </h3>
+          <ul className="space-y-1.5 text-sm leading-relaxed text-stone-700">
+            {signals.map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2">
+                <span
+                  aria-hidden="true"
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-700/70"
+                />
+                <span>{item}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      {/* 2. Facts vs. Assumptions */}
-      <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#735562]">
-          <Scale className="h-4 w-4 text-rose-500" />
-          <span>Facts vs. Assumptions</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-[#2A161F]">
-              Observed Facts
-            </p>
-            {analysis.factsVsAssumptions.facts.length > 0 ? (
-              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-[#2A161F] list-disc pl-4">
-                {analysis.factsVsAssumptions.facts.map((fact, idx) => (
-                  <li key={idx}>{fact}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-[#735562]">
-                No specific factual events listed yet.
+      {/* 3. Best Next Move (+ optional copyable reply) */}
+      {(nextAction || nextRationale || draft) && (
+        <section className="space-y-2.5 border-t border-stone-100 pt-3.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-rose-700">
+            Best Next Move
+          </h3>
+          <div className="space-y-1">
+            {nextAction && (
+              <p className="text-sm font-medium leading-relaxed text-stone-900">
+                {nextAction}
+              </p>
+            )}
+            {nextRationale && nextRationale !== theRead && (
+              <p className="text-xs leading-relaxed text-stone-600">
+                {nextRationale}
               </p>
             )}
           </div>
 
-          <div className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-[#2A161F]">
-              Assumptions / Interpretations to Check
-            </p>
-            {analysis.factsVsAssumptions.assumptions.length > 0 ? (
-              <ul className="space-y-1 text-xs sm:text-[13px] leading-relaxed text-[#735562] list-disc pl-4">
-                {analysis.factsVsAssumptions.assumptions.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-[#735562]">
-                No unverified assumptions flagged.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Signal Breakdown (Distinct Flag Semantics) */}
-      {hasSignals && (
-        <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#735562]">
-            Signal Breakdown
-          </p>
-          <div className="space-y-2">
-            {analysis.signalBreakdown.greenFlags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {analysis.signalBreakdown.greenFlags.map((flag, idx) => (
-                  <span
-                    key={`g-${idx}`}
-                    className="inline-flex items-start gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-900"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    <span>{flag}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {analysis.signalBreakdown.yellowFlags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {analysis.signalBreakdown.yellowFlags.map((flag, idx) => (
-                  <span
-                    key={`y-${idx}`}
-                    className="inline-flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900"
-                  >
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span>{flag}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {analysis.signalBreakdown.redFlags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {analysis.signalBreakdown.redFlags.map((flag, idx) => (
-                  <span
-                    key={`r-${idx}`}
-                    className="inline-flex items-start gap-1.5 rounded-lg border border-red-300 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800"
-                  >
-                    <AlertOctagon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
-                    <span>{flag}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* 4. Plausible Interpretations */}
-      {analysis.plausibleInterpretations.length > 0 && (
-        <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#735562]">
-            Plausible Interpretations
-          </p>
-          <div className="space-y-2">
-            {analysis.plausibleInterpretations.map((interp, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3 space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#2A161F]">
-                    {interp.title}
-                  </span>
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium ${LIKELIHOOD_STYLES[interp.likelihood]}`}
-                  >
-                    {interp.likelihood} likelihood
-                  </span>
-                </div>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-[#735562]">
-                  {interp.explanation}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Show the Other Side (Anti-Sycophancy Perspective Toggle) */}
-          {analysis.otherSidePerspective?.trim() && (
-            <div className="pt-1 space-y-2">
-              <button
-                type="button"
-                aria-expanded={showOtherSide}
-                onClick={() => setShowOtherSide((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:border-rose-300 transition-colors"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5 text-rose-500" />
-                <span>
-                  {showOtherSide ? "Hide the other side" : "Show the other side"}
+          {draft && (
+            <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3.5 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-stone-500">
+                  Suggested reply
                 </span>
-              </button>
-
-              {showOtherSide && (
-                <div className="rounded-xl border border-rose-200/80 bg-rose-50/60 p-3.5 space-y-1 animate-in fade-in duration-150">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700">
-                    Their Perspective &amp; Potential Blind Spot
-                  </p>
-                  <p className="text-xs sm:text-[13px] leading-relaxed text-[#2A161F]">
-                    {analysis.otherSidePerspective}
-                  </p>
-                </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => handleCopyDraft(draft)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-600" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-sm leading-relaxed text-stone-900">
+                &ldquo;{draft}&rdquo;
+              </p>
             </div>
           )}
         </section>
       )}
 
-      {/* 5. Recommended Next Step */}
-      <section className="rounded-xl border border-rose-100 bg-rose-50/40 p-3.5 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-rose-700">
-          <Compass className="h-4 w-4 text-rose-600" />
-          <span>Recommended Next Step</span>
+      {/* Optional Clarifying Question (concise inline prompt) */}
+      {analysis.clarifyingQuestions.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 text-xs text-stone-600">
+          <span>
+            <strong className="font-medium text-stone-800">Quick check:</strong>{" "}
+            {analysis.clarifyingQuestions[0]}
+          </span>
+          {onUseClarifyingPrompt && (
+            <button
+              type="button"
+              onClick={() => onUseClarifyingPrompt("To clarify: ")}
+              className="shrink-0 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+            >
+              Answer
+            </button>
+          )}
         </div>
-        <p className="text-sm font-semibold text-[#2A161F]">
-          {analysis.recommendedNextStep.action}
-        </p>
-        <p className="text-xs sm:text-[13px] leading-relaxed text-[#735562]">
-          {analysis.recommendedNextStep.rationale}
-        </p>
+      )}
 
-        {analysis.recommendedNextStep.suggestedMessageDraft && (
-          <div className="rounded-xl border border-rose-200/80 bg-pink-50/70 p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800">
-                <MessageSquareQuote className="h-3.5 w-3.5 text-rose-600" />
-                Suggested Message Draft
-              </span>
+      {/* Optional secondary controls row: Swap who's who + Show other side */}
+      {(hasScreenshots || analysis.otherSidePerspective?.trim()) && (
+        <div className="space-y-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {hasScreenshots && onSwapPerspective && (
               <button
                 type="button"
-                onClick={() =>
-                  handleCopyDraft(
-                    analysis.recommendedNextStep.suggestedMessageDraft!
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 transition-colors"
+                onClick={onSwapPerspective}
+                disabled={swapping}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 hover:text-stone-900 disabled:opacity-50 transition-colors"
               >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    Copied
-                  </>
+                {swapping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copy
-                  </>
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
                 )}
+                <span>
+                  {swapping
+                    ? "Re-analyzing..."
+                    : isSwappedPerspective
+                      ? "Swapped · Swap back & re-analyze"
+                      : "Wrong sender/receiver? Swap & re-analyze"}
+                </span>
               </button>
-            </div>
-            <p className="text-sm italic leading-relaxed text-[#2A161F]">
-              &ldquo;{analysis.recommendedNextStep.suggestedMessageDraft}&rdquo;
+            )}
+
+            {analysis.otherSidePerspective?.trim() && (
+              <button
+                type="button"
+                aria-expanded={showOtherSide}
+                onClick={() => setShowOtherSide((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-stone-500 hover:bg-stone-100 hover:text-stone-800 transition-colors"
+              >
+                <span>
+                  {showOtherSide ? "Hide the other side" : "Show the other side"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {showOtherSide && analysis.otherSidePerspective?.trim() && (
+            <p className="rounded-xl border border-stone-200/80 bg-[#FAF9F7] px-3.5 py-2.5 text-xs leading-relaxed text-stone-700">
+              {analysis.otherSidePerspective.trim()}
             </p>
-          </div>
-        )}
-      </section>
+          )}
+        </div>
+      )}
 
-      {/* Footer: Logged Cue, Disclaimer & Subtle Rating */}
-      <div className="flex flex-col gap-2.5 border-t border-rose-100/80 pt-2.5">
-        {analysis.extractedCue && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#735562]">
-            <span className="inline-flex items-center gap-1 font-medium text-[#2A161F]">
-              <BookmarkCheck className="h-3.5 w-3.5 text-rose-600" />
-              Logged to Timeline:
-            </span>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${FLAG_STYLES[analysis.extractedCue.flagType]}`}
-            >
-              {analysis.extractedCue.flagType} · {analysis.extractedCue.category}
-            </span>
-            <span className="text-[#735562]">
-              {analysis.extractedCue.summary}
-            </span>
+      {/* Subtle Footer: Timeline cue + helpfulness rating */}
+      <div className="flex flex-col gap-2 border-t border-stone-100 pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {analysis.extractedCue ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${FLAG_DOT[analysis.extractedCue.flagType]}`}
+                />
+                <span className="truncate">
+                  Logged: {analysis.extractedCue.category}
+                </span>
+              </>
+            ) : (
+              <span className="truncate">{analysis.disclaimerNote}</span>
+            )}
           </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] leading-relaxed text-[#735562]/80">
-            {analysis.disclaimerNote}
-          </p>
 
           {messageId && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] text-[#735562]">
-                {cardVote ? "Thanks!" : "Helpful?"}
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[11px] text-stone-400">
+                {cardVote ? "Thanks" : "Helpful?"}
               </span>
               <button
                 type="button"
@@ -387,10 +323,10 @@ export function CueAnalysisCard({
                 onClick={() => void submitCardFeedback(true)}
                 aria-label="Helpful analysis"
                 aria-pressed={cardVote === "up"}
-                className={`rounded-lg border p-1 transition-colors ${
+                className={`rounded-lg p-1 transition-colors ${
                   cardVote === "up"
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                    : "border-rose-100 bg-white text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-[#2A161F]"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                 }`}
               >
                 <ThumbsUp className="h-3 w-3" />
@@ -401,10 +337,10 @@ export function CueAnalysisCard({
                 onClick={() => void submitCardFeedback(false)}
                 aria-label="Not helpful"
                 aria-pressed={cardVote === "down"}
-                className={`rounded-lg border p-1 transition-colors ${
+                className={`rounded-lg p-1 transition-colors ${
                   cardVote === "down"
-                    ? "border-rose-300 bg-rose-50 text-rose-700"
-                    : "border-rose-100 bg-white text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-[#2A161F]"
+                    ? "bg-rose-50 text-rose-700"
+                    : "text-stone-400 hover:bg-stone-100 hover:text-stone-700"
                 }`}
               >
                 <ThumbsDown className="h-3 w-3" />
@@ -414,8 +350,8 @@ export function CueAnalysisCard({
         </div>
 
         {messageId && cardVote === "down" && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span className="text-[11px] text-[#735562]">What felt off?</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-stone-500">What felt off?</span>
             {CARD_NEGATIVE_TAGS.map((tag) => {
               const isSelected = selectedTag === tag;
               return (
@@ -424,10 +360,10 @@ export function CueAnalysisCard({
                   type="button"
                   disabled={savingVote}
                   onClick={() => void submitCardFeedback(false, tag)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     isSelected
-                      ? "border-rose-300 bg-rose-100 text-rose-800"
-                      : "border-rose-100 bg-[#FFFBFB] text-[#735562] hover:border-rose-200 hover:bg-rose-50"
+                      ? "border-rose-700 bg-rose-50 text-rose-800"
+                      : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
                   }`}
                 >
                   {tag}

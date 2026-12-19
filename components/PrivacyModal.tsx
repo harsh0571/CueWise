@@ -63,25 +63,25 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
       aria-modal="true"
       aria-labelledby="privacy-promise-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A161F]/40 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4 backdrop-blur-[1px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-5 sm:p-6 shadow-xl space-y-5 text-[#2A161F]"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-xl space-y-5 text-stone-900"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-rose-700">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
               <h2
                 id="privacy-promise-title"
-                className="text-base font-semibold text-[#2A161F]"
+                className="text-base font-semibold text-stone-900"
               >
                 Dilwise Privacy Promise
               </h2>
-              <p className="text-xs text-[#735562]">
+              <p className="text-xs text-stone-500">
                 Built for calm reflection, not data collection.
               </p>
             </div>
@@ -91,7 +91,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close privacy promise"
-            className="rounded-lg p-1 text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] transition-colors"
+            className="rounded-xl p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -101,16 +101,16 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
           {PRIVACY_GUARANTEES.map(({ title, description, Icon }) => (
             <div
               key={title}
-              className="flex items-start gap-3 rounded-2xl border border-rose-100 bg-[#FFFBFB] p-3"
+              className="flex items-start gap-3 rounded-xl border border-stone-200 bg-[#FAF9F7] p-3"
             >
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white border border-stone-200 text-rose-700">
                 <Icon className="h-4 w-4" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-xs sm:text-sm font-semibold text-[#2A161F]">
+                <p className="text-xs sm:text-sm font-semibold text-stone-900">
                   {title}
                 </p>
-                <p className="text-xs leading-relaxed text-[#735562]">
+                <p className="text-xs leading-relaxed text-stone-600">
                   {description}
                 </p>
               </div>
@@ -118,7 +118,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
           ))}
         </div>
 
-        <p className="text-[11px] leading-relaxed text-[#735562]">
+        <p className="text-[11px] leading-relaxed text-stone-500">
           Dilwise is a structured reflection tool, not a licensed therapist or
           medical service.
         </p>
@@ -126,7 +126,7 @@ export function PrivacyModal({ open, onClose }: PrivacyModalProps) {
         <button
           type="button"
           onClick={onClose}
-          className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 transition-all"
+          className="w-full rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 transition-colors"
         >
           Got it
         </button>

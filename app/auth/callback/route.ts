@@ -32,9 +32,11 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(`${redirectOrigin}${safeNext}`);
       }
     } catch {
-      // Fall through to oauth_failed redirect
+      // Fall through to callback failure redirect
     }
   }
 
-  return NextResponse.redirect(`${redirectOrigin}/login?error=oauth_failed`);
+  return NextResponse.redirect(
+    `${redirectOrigin}/login?error=auth_callback_failed`
+  );
 }

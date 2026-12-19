@@ -51,7 +51,7 @@ export function HeartCompassIcon(props: SVGProps<SVGSVGElement>) {
 export function CueWiseLogo({ size = "md", className = "" }: CueWiseLogoProps) {
   return (
     <div
-      className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-200/80 ${SIZE_CLASSES[size]} ${className}`}
+      className={`flex shrink-0 items-center justify-center bg-rose-700 text-white ${SIZE_CLASSES[size]} ${className}`}
     >
       <HeartCompassIcon className={ICON_SIZES[size]} />
     </div>

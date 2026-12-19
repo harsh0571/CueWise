@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { CueWiseLogo } from "./CueWiseLogo";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
 
 interface AuthFormProps {
@@ -32,7 +33,6 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     callbackError === "oauth_failed"
       ? "Google sign-in could not be completed. Please try again or continue with email."
@@ -57,47 +57,6 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
     },
     () => false
   );
-
-  const handleGoogleSignIn = async () => {
-    if (!supabaseConfigured) {
-      setError(
-        "Supabase Auth is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment."
-      );
-      return;
-    }
-
-    setGoogleLoading(true);
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      const supabase = createClient();
-      const safeTarget =
-        nextPath.startsWith("/") &&
-        !nextPath.startsWith("//") &&
-        nextPath !== "/"
-          ? nextPath
-          : "/app";
-
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeTarget)}`,
-        },
-      });
-
-      if (oauthError) {
-        throw oauthError;
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not start Google sign-in. Please try again."
-      );
-      setGoogleLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,17 +140,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
   };
 
   return (
-    <div className="relative min-h-dvh flex flex-col items-center justify-center bg-[#FFFBFB] px-4 py-8 text-[#2A161F]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 mx-auto h-72 max-w-2xl rounded-full bg-gradient-to-b from-rose-100/70 to-transparent blur-3xl"
-      />
-
-      <div className="relative w-full max-w-md space-y-6">
+    <div className="min-h-dvh flex flex-col items-center justify-center bg-[#FAF9F7] px-4 py-8 text-stone-900">
+      <div className="w-full max-w-md space-y-6">
         <div className="flex justify-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white/90 px-3 py-1 text-xs font-medium text-[#735562] hover:border-rose-200 hover:text-rose-600 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to home</span>
@@ -199,34 +153,34 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
         </div>
 
         {/* Brand Header */}
-        <div className="text-center space-y-2.5">
+        <div className="text-center space-y-2">
           <div className="flex justify-center">
             <CueWiseLogo size="lg" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#2A161F]">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
             Dilwise
           </h1>
-          <p className="text-xs sm:text-sm text-[#735562]">
+          <p className="text-xs sm:text-sm text-stone-500">
             Read the signals. Protect your peace.
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="rounded-3xl border border-rose-100 bg-white p-6 sm:p-7 shadow-lg shadow-rose-100/50 space-y-5">
+        <div className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-7 shadow-xs space-y-5">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-[#2A161F]">
+            <h2 className="text-lg font-semibold text-stone-900">
               {isSignup ? "Create your private space" : "Welcome back"}
             </h2>
-            <p className="text-xs leading-relaxed text-[#735562]">
+            <p className="text-xs leading-relaxed text-stone-500">
               {isSignup
-                ? "Your anonymous profiles, chats, and cue timelines stay strictly isolated to your account."
-                : "Sign in to revisit your relationship profiles and behavioral pattern timeline."}
+                ? "Your profiles, chats, and cue timelines stay strictly isolated to your account."
+                : "Sign in to revisit your relationship profiles and timeline."}
             </p>
           </div>
 
           {hasPendingDraft && (
-            <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-800">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+            <div className="flex items-start gap-2 rounded-xl border border-stone-200 bg-[#FAF9F7] px-3.5 py-2.5 text-xs text-stone-700">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
               <span>
                 {isSignup
                   ? "Create a free private account to analyze your moment — your draft is saved."
@@ -236,7 +190,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           )}
 
           {!supabaseConfigured && (
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <span>
                 Add{" "}
@@ -253,75 +207,40 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <span>{error}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <span>{successMessage}</span>
             </div>
           )}
 
-          {/* Google OAuth CTA */}
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={submitting || googleLoading}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#2A161F] shadow-2xs hover:border-rose-300 hover:bg-rose-50/40 disabled:opacity-50 transition-all"
-          >
-            {googleLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-rose-500" />
-            ) : (
-              <svg
-                className="h-4 w-4 shrink-0"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                />
-              </svg>
-            )}
-            <span>
-              {googleLoading ? "Connecting to Google..." : "Continue with Google"}
-            </span>
-          </button>
+          {/* Google Identity Services Sign-In */}
+          {supabaseConfigured && <GoogleSignInButton nextPath={nextPath} />}
 
           <div className="relative flex items-center py-0.5">
-            <div className="flex-grow border-t border-rose-100" />
-            <span className="mx-3 shrink-0 text-[11px] font-medium text-[#735562]">
+            <div className="flex-grow border-t border-stone-200" />
+            <span className="mx-3 shrink-0 text-[11px] font-medium text-stone-400">
               or continue with email
             </span>
-            <div className="flex-grow border-t border-rose-100" />
+            <div className="flex-grow border-t border-stone-200" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="email"
-                className="block text-xs font-semibold text-[#2A161F]"
+                className="block text-xs font-medium text-stone-700"
               >
                 Email Address
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   id="email"
                   type="email"
@@ -330,7 +249,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
                 />
               </div>
             </div>
@@ -338,12 +257,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             <div>
               <label
                 htmlFor="password"
-                className="block text-xs font-semibold text-[#2A161F]"
+                className="block text-xs font-medium text-stone-700"
               >
                 Password
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   id="password"
                   type="password"
@@ -354,7 +273,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                   placeholder={
                     isSignup ? "At least 6 characters" : "Enter your password"
                   }
-                  className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                  className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
                 />
               </div>
             </div>
@@ -363,12 +282,12 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="block text-xs font-semibold text-[#2A161F]"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Confirm Password
                 </label>
                 <div className="relative mt-1.5">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#735562]/70" />
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                   <input
                     id="confirm-password"
                     type="password"
@@ -377,7 +296,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] py-2.5 pl-9 pr-3 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-100"
+                    className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
                   />
                 </div>
               </div>
@@ -385,8 +304,8 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
 
             <button
               type="submit"
-              disabled={submitting || googleLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
@@ -401,13 +320,13 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
             </button>
           </form>
 
-          <div className="border-t border-rose-100/80 pt-4 text-center text-xs text-[#735562]">
+          <div className="border-t border-stone-100 pt-4 text-center text-xs text-stone-500">
             {isSignup ? (
               <>
                 Already have an account?{" "}
                 <Link
                   href="/login"
-                  className="font-semibold text-rose-600 hover:text-rose-700"
+                  className="font-semibold text-rose-700 hover:text-rose-800"
                 >
                   Sign in
                 </Link>
@@ -417,7 +336,7 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
                 New to Dilwise?{" "}
                 <Link
                   href="/signup"
-                  className="font-semibold text-rose-600 hover:text-rose-700"
+                  className="font-semibold text-rose-700 hover:text-rose-800"
                 >
                   Create an account
                 </Link>
@@ -426,8 +345,8 @@ export function AuthForm({ mode, supabaseConfigured }: AuthFormProps) {
           </div>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#735562]">
-          <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-stone-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-rose-700" />
           Private workspace · Reflection tool, not licensed therapy
         </p>
       </div>

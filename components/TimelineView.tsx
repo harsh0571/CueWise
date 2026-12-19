@@ -193,7 +193,7 @@ export function TimelineView({
     if (total < 3) {
       statusPill = {
         label: "Building baseline",
-        style: "border-rose-200 bg-rose-50 text-rose-700",
+        style: "border-stone-200 bg-stone-50 text-stone-700",
       };
     } else if (
       counts.RED >= 2 ||
@@ -314,13 +314,13 @@ export function TimelineView({
   return (
     <div className="py-4 space-y-4">
       {/* 1. Pattern Overview Card (Zero AI Calls) */}
-      <section className="rounded-2xl border border-rose-100 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#735562]">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
               Pattern Overview · {nickname}
             </p>
-            <h2 className="text-sm font-semibold text-[#2A161F]">
+            <h2 className="text-sm font-semibold text-stone-900">
               {stats.total === 0
                 ? "No signals recorded yet"
                 : `${stats.total} behavioral ${stats.total === 1 ? "cue" : "cues"} tracked`}
@@ -328,7 +328,7 @@ export function TimelineView({
           </div>
 
           <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${stats.statusPill.style}`}
+            className={`inline-flex items-center rounded-xl border px-2.5 py-1 text-[11px] font-medium ${stats.statusPill.style}`}
           >
             {stats.statusPill.label}
           </span>
@@ -338,7 +338,7 @@ export function TimelineView({
         <div className="space-y-2">
           <div
             aria-label="Signal distribution bar"
-            className="flex h-3 w-full overflow-hidden rounded-full bg-rose-50"
+            className="flex h-2.5 w-full overflow-hidden rounded-full bg-stone-100"
           >
             {stats.total > 0 && (
               <>
@@ -391,15 +391,15 @@ export function TimelineView({
 
         {/* Top Recurring Themes */}
         {stats.topCategories.length > 0 && (
-          <div className="border-t border-rose-100/80 pt-3 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#735562]">
+          <div className="border-t border-stone-100 pt-3 space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
               Top Recurring Themes
             </p>
             <div className="flex flex-wrap gap-1.5">
               {stats.topCategories.map((theme) => (
                 <span
                   key={theme.name}
-                  className="rounded-full border border-rose-200/80 bg-rose-50/75 px-2.5 py-1 text-xs font-medium text-rose-800"
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-700"
                 >
                   {theme.name} · {theme.count}
                 </span>
@@ -410,30 +410,30 @@ export function TimelineView({
       </section>
 
       {/* 2. AI Pattern & "Mirror Mode" Self-Insight Card */}
-      <section className="rounded-2xl border border-rose-100 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+      <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 shadow-2xs space-y-3.5">
         {cues.length < 3 ? (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#2A161F]">
-                <Sparkles className="h-4 w-4 text-rose-500" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-stone-900">
+                <Sparkles className="h-4 w-4 text-rose-700" />
                 <span>Pattern &amp; Mirror Mode</span>
               </div>
-              <span className="text-[11px] font-medium text-[#735562]">
+              <span className="text-[11px] font-medium text-stone-500">
                 {cues.length} / 3 cues
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-[#735562]">
+            <p className="text-xs leading-relaxed text-stone-600">
               Log{" "}
-              <span className="font-semibold text-[#2A161F]">
+              <span className="font-semibold text-stone-900">
                 {cuesRemainingForInsight}{" "}
                 {cuesRemainingForInsight === 1 ? "more moment" : "more moments"}
               </span>{" "}
               with {nickname} to unlock Pattern &amp; Mirror Insights.
             </p>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-rose-50">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100">
               <div
                 style={{ width: `${Math.min(100, (cues.length / 3) * 100)}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-rose-500 to-pink-600 transition-all duration-300"
+                className="h-full rounded-full bg-rose-700 transition-all duration-300"
               />
             </div>
           </div>
@@ -441,14 +441,14 @@ export function TimelineView({
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+                <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-stone-100 text-rose-700">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#2A161F]">
+                  <h3 className="text-sm font-semibold text-stone-900">
                     Pattern &amp; Mirror Mode
                   </h3>
-                  <p className="text-[11px] text-[#735562]">
+                  <p className="text-[11px] text-stone-500">
                     {cachedInsightState.isStale
                       ? "New cues logged since your last insight"
                       : "Grounded synthesis across your timeline"}
@@ -461,10 +461,10 @@ export function TimelineView({
                   type="button"
                   onClick={handleGenerateInsight}
                   disabled={generatingInsight}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                     cachedInsightState.isStale
-                      ? "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                      : "border-rose-200 bg-white text-[#735562] hover:bg-rose-50 hover:text-rose-700"
+                      ? "border-rose-700 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                      : "border-stone-200 bg-white text-stone-700 hover:bg-stone-50"
                   }`}
                 >
                   {generatingInsight ? (
@@ -481,7 +481,7 @@ export function TimelineView({
                   type="button"
                   onClick={handleGenerateInsight}
                   disabled={generatingInsight}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
                 >
                   {generatingInsight ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -507,31 +507,31 @@ export function TimelineView({
             {cachedInsightState.insight && (
               <div className="grid grid-cols-1 gap-3">
                 {/* Part 1: Relationship Pattern Over Time */}
-                <div className="rounded-xl border border-rose-100 bg-[#FFFBFB] p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-700">
-                    <TrendingUp className="h-3.5 w-3.5 text-rose-500" />
+                <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                    <TrendingUp className="h-3.5 w-3.5 text-rose-700" />
                     <span>Relationship Pattern Over Time</span>
                   </div>
-                  <p className="text-xs sm:text-[13px] leading-relaxed text-[#2A161F]">
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-stone-800">
                     {cachedInsightState.insight.patternSummary}
                   </p>
                 </div>
 
                 {/* Part 2: Mirror Mode: Your Pattern + Weekly Focus */}
-                <div className="rounded-xl border border-rose-200/80 bg-pink-50/70 p-3.5 space-y-2.5">
+                <div className="rounded-xl border border-stone-200 bg-white p-3.5 space-y-2.5">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-800">
-                      <Sparkles className="h-3.5 w-3.5 text-rose-600" />
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-700">
+                      <Sparkles className="h-3.5 w-3.5 text-rose-700" />
                       <span>Mirror Mode: Your Pattern</span>
                     </div>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-[#2A161F]">
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-stone-800">
                       {cachedInsightState.insight.mirrorInsight}
                     </p>
                   </div>
 
-                  <div className="flex items-start gap-2 rounded-lg border border-rose-200/80 bg-white/90 px-3 py-2">
-                    <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
-                    <p className="text-xs leading-relaxed text-[#2A161F]">
+                  <div className="flex items-start gap-2 rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2">
+                    <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-700" />
+                    <p className="text-xs leading-relaxed text-stone-800">
                       <span className="font-semibold">This week&apos;s focus: </span>
                       {cachedInsightState.insight.weeklyFocus}
                     </p>
@@ -551,10 +551,10 @@ export function TimelineView({
               key={item}
               type="button"
               onClick={() => setFilter(item)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`h-8 rounded-xl px-3 text-xs font-medium transition-colors ${
                 filter === item
-                  ? "bg-rose-600 text-white shadow-2xs"
-                  : "border border-rose-100 bg-white text-[#735562] hover:bg-rose-50"
+                  ? "border border-rose-700 bg-rose-50 text-rose-800"
+                  : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
               }`}
             >
               {item === "ALL" ? `All (${cues.length})` : FLAG_META[item].label}
@@ -565,9 +565,9 @@ export function TimelineView({
         <button
           type="button"
           onClick={() => setShowAddForm((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100/80 transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 text-xs font-medium text-stone-800 hover:bg-stone-50 transition-colors"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5 text-rose-700" />
           Log Cue
         </button>
       </div>
@@ -575,9 +575,9 @@ export function TimelineView({
       {showAddForm && (
         <form
           onSubmit={handleAddCue}
-          className="rounded-2xl border border-rose-100 bg-white p-4 shadow-xs space-y-3"
+          className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs space-y-3"
         >
-          <p className="text-xs font-semibold text-[#2A161F]">
+          <p className="text-xs font-semibold text-stone-900">
             Log an objective behavioral cue
           </p>
           <textarea
@@ -585,13 +585,13 @@ export function TimelineView({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="e.g., Followed through on Sunday plans and checked in before arriving."
-            className="w-full rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2 text-sm text-[#2A161F] focus:border-rose-400 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-400 focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2.5">
             <select
               value={flagType}
               onChange={(e) => setFlagType(e.target.value as FlagTypeValue)}
-              className="rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2 text-xs text-[#2A161F] focus:border-rose-400 focus:outline-none"
+              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-stone-400 focus:outline-none"
             >
               {FLAG_TYPES.map((f) => (
                 <option key={f} value={f}>
@@ -602,7 +602,7 @@ export function TimelineView({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-xl border border-rose-100 bg-[#FFFBFB] px-3 py-2 text-xs text-[#2A161F] focus:border-rose-400 focus:outline-none"
+              className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-stone-400 focus:outline-none"
             >
               {CUE_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -616,14 +616,14 @@ export function TimelineView({
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-xl border border-rose-100 px-3 py-1.5 text-xs text-[#735562] hover:bg-rose-50"
+              className="rounded-xl border border-stone-200 px-3 py-1.5 text-xs text-stone-600 hover:bg-stone-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 disabled:opacity-50"
+              className="rounded-xl bg-rose-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Cue"}
             </button>
@@ -633,12 +633,12 @@ export function TimelineView({
 
       {/* Chronological Cue List */}
       {filteredCues.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-rose-200 bg-white/80 p-8 text-center space-y-2">
-          <CalendarClock className="mx-auto h-7 w-7 text-rose-400" />
-          <p className="text-sm font-medium text-[#2A161F]">
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center space-y-2">
+          <CalendarClock className="mx-auto h-7 w-7 text-stone-400" />
+          <p className="text-sm font-medium text-stone-900">
             No behavioral cues logged yet
           </p>
-          <p className="text-xs text-[#735562]">
+          <p className="text-xs text-stone-500">
             Cues are extracted automatically when you chat with Dilwise, or you
             can log one manually above.
           </p>
@@ -655,25 +655,25 @@ export function TimelineView({
             return (
               <div
                 key={cue.id}
-                className={`rounded-2xl border border-rose-100 border-l-4 ${meta.border} bg-white p-3.5 shadow-xs`}
+                className={`rounded-2xl border border-stone-200 border-l-4 ${meta.border} bg-white p-3.5 shadow-2xs`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.badge}`}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium ${meta.badge}`}
                       >
                         <Icon className="h-3 w-3" />
                         {meta.label}
                       </span>
-                      <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-[#735562]">
+                      <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
                         {cue.category}
                       </span>
-                      <span className="text-[11px] text-[#735562]/80">
+                      <span className="text-[11px] text-stone-500">
                         {dateStr}
                       </span>
                     </div>
-                    <p className="text-sm leading-relaxed text-[#2A161F]">
+                    <p className="text-sm leading-relaxed text-stone-900">
                       {cue.summary}
                     </p>
                   </div>
@@ -682,7 +682,7 @@ export function TimelineView({
                     type="button"
                     onClick={() => handleDelete(cue.id)}
                     aria-label="Delete cue"
-                    className="rounded-lg p-1.5 text-rose-300 hover:bg-red-50 hover:text-red-600 transition-colors"
+                    className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   Bell,
@@ -15,6 +16,7 @@ import {
 interface NotificationToggleProps {
   vapidConfigured?: boolean;
   onUnauthorized?: () => void;
+  variant?: "pill" | "sidebar";
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -55,6 +57,7 @@ function detectPushSupport(): boolean {
 export function NotificationToggle({
   vapidConfigured = true,
   onUnauthorized,
+  variant = "pill",
 }: NotificationToggleProps) {
   const [open, setOpen] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
@@ -284,125 +287,154 @@ export function NotificationToggle({
 
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        onClick={handleToggleOpen}
-        aria-expanded={open}
-        aria-label="Notification settings"
-        title="Discreet reflection nudges"
-        className={`relative inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
-          subscribed
-            ? "border-rose-200 bg-rose-50 text-rose-600"
-            : "border-rose-100 bg-white text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-        }`}
-      >
-        <Bell className="h-3.5 w-3.5" />
-        {subscribed && (
-          <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 z-40 mt-2 w-72 sm:w-80 rounded-2xl border border-rose-100 bg-white p-4 shadow-xl shadow-rose-100/60 space-y-3 text-[#2A161F]">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-xs font-semibold text-[#2A161F]">
-                Discreet Check-In Nudges
-              </h3>
-              <p className="text-[11px] leading-relaxed text-[#735562]">
-                Lock-screen reminders never mention names, profiles, or chats.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close notifications menu"
-              className="rounded-lg p-1 text-[#735562] hover:bg-rose-50 hover:text-[#2A161F]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          {isIosBrowser && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 text-[11px] leading-relaxed text-[#2A161F]">
-              <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
-              <span>
-                On iPhone, add Dilwise to your Home Screen first (Share → Add to
-                Home Screen) to enable notifications.
-              </span>
-            </div>
+      {variant === "sidebar" ? (
+        <button
+          type="button"
+          onClick={handleToggleOpen}
+          aria-expanded={open}
+          aria-label="Notification settings"
+          className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-200/50 hover:text-stone-900 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <Bell className="h-3.5 w-3.5 text-stone-500" />
+            <span>Check-in Nudges</span>
+          </span>
+          {subscribed && (
+            <span className="h-2 w-2 rounded-full bg-rose-700" />
           )}
-
-          {error && (
-            <div className="flex items-start gap-1.5 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-800">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
-              <span>{error}</span>
-            </div>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleToggleOpen}
+          aria-expanded={open}
+          aria-label="Notification settings"
+          title="Discreet reflection nudges"
+          className={`relative inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors ${
+            subscribed
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900"
+          }`}
+        >
+          <Bell className="h-3.5 w-3.5" />
+          {subscribed && (
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-700 ring-2 ring-white" />
           )}
-
-          {statusMessage && (
-            <div className="flex items-start gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-              <span>{statusMessage}</span>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            {checking ? (
-              <div className="flex items-center justify-center gap-2 py-2 text-xs text-[#735562]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-500" />
-                <span>Checking device status...</span>
-              </div>
-            ) : subscribed ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleDisable}
-                  disabled={busy}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] disabled:opacity-50 transition-colors"
-                >
-                  {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <BellOff className="h-3.5 w-3.5" />
-                  )}
-                  <span>Disable Nudges</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSendTest}
-                  disabled={testing}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-2 text-xs font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
-                >
-                  {testing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {testing ? "Sending..." : "Send Test Notification"}
-                  </span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={handleEnable}
-                disabled={busy || isIosBrowser || !pushSupported}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-2 text-xs font-semibold text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-50 transition-all"
-              >
-                {busy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Bell className="h-3.5 w-3.5" />
-                )}
-                <span>{busy ? "Enabling..." : "Enable Nudges"}</span>
-              </button>
-            )}
-          </div>
-        </div>
+        </button>
       )}
+
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4 backdrop-blur-[1px]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-xl space-y-4 text-stone-900"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-stone-900">
+                    Discreet Check-In Nudges
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-relaxed text-stone-500">
+                    Lock-screen reminders never mention names, profiles, or chats.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close notifications menu"
+                  className="rounded-xl p-1 text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {isIosBrowser && (
+                <div className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[11px] leading-relaxed text-stone-700">
+                  <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-700" />
+                  <span>
+                    On iPhone, add Dilwise to your Home Screen first (Share → Add to
+                    Home Screen) to enable notifications.
+                  </span>
+                </div>
+              )}
+
+              {error && (
+                <div className="flex items-start gap-1.5 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-800">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {statusMessage && (
+                <div className="flex items-start gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>{statusMessage}</span>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {checking ? (
+                  <div className="flex items-center justify-center gap-2 py-2 text-xs text-stone-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-700" />
+                    <span>Checking device status...</span>
+                  </div>
+                ) : subscribed ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleDisable}
+                      disabled={busy}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50 transition-colors"
+                    >
+                      {busy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <BellOff className="h-3.5 w-3.5" />
+                      )}
+                      <span>Disable Nudges</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSendTest}
+                      disabled={testing}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
+                    >
+                      {testing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {testing ? "Sending..." : "Send Test Notification"}
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleEnable}
+                    disabled={busy || isIosBrowser || !pushSupported}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
+                  >
+                    {busy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Bell className="h-3.5 w-3.5" />
+                    )}
+                    <span>{busy ? "Enabling..." : "Enable Nudges"}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

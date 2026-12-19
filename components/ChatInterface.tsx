@@ -3,20 +3,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
+  ArrowUp,
   Image as ImageIcon,
-  ImagePlus,
   Loader2,
-  MessageSquareText,
   Mic,
-  MicOff,
-  Scale,
-  Send,
-  Shield,
-  Sparkles,
+  Square,
+  X,
 } from "lucide-react";
-import { GOAL_LABELS, STAGE_LABELS } from "@/lib/schemas";
+import { prepareMultipleScreenshots } from "@/lib/imageUtils";
+import { STAGE_LABELS } from "@/lib/schemas";
 import type {
   ChatMessageItem,
   DailyRateLimit,
@@ -24,8 +19,8 @@ import type {
 } from "@/lib/types";
 import { CueAnalysisCard } from "./CueAnalysisCard";
 import {
-  ScreenshotPreviewBar,
-  ScreenshotUploadButton,
+  ScreenshotAttachButton,
+  ScreenshotThumbnailStrip,
 } from "./ScreenshotUpload";
 
 interface SpeechRecognitionAlternativeLike {
@@ -59,12 +54,19 @@ interface SpeechRecognitionInstance {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
 
+interface SessionImageEntry {
+  images: string[];
+  userText: string;
+  swapped: boolean;
+}
+
 interface ChatInterfaceProps {
   profile: ProfileSummary;
   messages: ChatMessageItem[];
   rateLimit: DailyRateLimit | null;
   groqConfigured?: boolean;
   initialDraft?: string;
+  sessionImagesByAssistantId?: Record<string, SessionImageEntry>;
   onDraftConsumed?: () => void;
   onRateLimitUpdate: (rateLimit: DailyRateLimit) => void;
   onUnauthorized: () => void;
@@ -73,44 +75,35 @@ interface ChatInterfaceProps {
     assistantMessage: ChatMessageItem;
     cueAdded: boolean;
     rateLimit?: DailyRateLimit;
+    sentImages?: string[];
+    sentText?: string;
+    swapped?: boolean;
   }) => void;
 }
 
-interface QuickActionPrompt {
+interface StarterChip {
   id: string;
   label: string;
   prefill?: string;
   action?: "screenshot";
-  Icon: typeof MessageSquareText;
 }
 
-const MIDNIGHT_MOMENT_PROMPTS: QuickActionPrompt[] = [
+const STARTER_CHIPS: StarterChip[] = [
   {
-    id: "send-text",
-    label: "Should I send this text?",
-    prefill:
-      "I'm thinking of sending this message — can you check the tone and tell me if it's clear and respectful? ",
-    Icon: MessageSquareText,
-  },
-  {
-    id: "overreacting",
-    label: "Am I overreacting?",
-    prefill:
-      "Something just happened and I'm spiraling a bit — help me separate facts from assumptions: ",
-    Icon: Scale,
-  },
-  {
-    id: "boundary",
-    label: "Set a boundary calmly",
-    prefill:
-      "I need to set a clear boundary without sounding aggressive or overly apologetic. Here's the situation: ",
-    Icon: Shield,
-  },
-  {
-    id: "screenshot",
-    label: "Decode a screenshot",
+    id: "decode-screenshots",
+    label: "Decode chat screenshots",
     action: "screenshot",
-    Icon: ImagePlus,
+  },
+  {
+    id: "should-i-text-back",
+    label: "Should I text back?",
+    prefill:
+      "I'm thinking of sending this reply — should I send it, tweak it, or hold off? ",
+  },
+  {
+    id: "check-mixed-signals",
+    label: "Check mixed signals",
+    prefill: "Something feels mixed right now — here's what happened: ",
   },
 ];
 
@@ -136,20 +129,22 @@ export function ChatInterface({
   rateLimit,
   groqConfigured = true,
   initialDraft,
+  sessionImagesByAssistantId = {},
   onDraftConsumed,
   onRateLimitUpdate,
   onUnauthorized,
   onMessageSent,
 }: ChatInterfaceProps) {
   const [input, setInput] = useState(() => initialDraft ?? "");
-  const [imageDataUri, setImageDataUri] = useState<string | null>(null);
-  const [persistImage, setPersistImage] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
+  const [swappingMsgId, setSwappingMsgId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showQuickPrompts, setShowQuickPrompts] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const screenshotInputRef = useRef<HTMLInputElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const speechSupported = useSyncExternalStore(
     () => () => {},
@@ -172,27 +167,31 @@ export function ChatInterface({
   );
   const voiceSupported = mediaRecorderSupported || speechSupported;
 
-  const [voiceModeOpen, setVoiceModeOpen] = useState(false);
   const [voiceEngine, setVoiceEngine] = useState<"groq" | "speech">("groq");
   const [forceSpeechFallback, setForceSpeechFallback] = useState(false);
-  const [speechLang, setSpeechLang] = useState<"en-IN" | "hi-IN">("en-IN");
   const [listening, setListening] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
-  const [voiceFinalText, setVoiceFinalText] = useState("");
-  const [voiceInterimText, setVoiceInterimText] = useState("");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
+  const speechTranscriptRef = useRef<string>("");
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaChunksRef = useRef<Blob[]>([]);
   const mediaMimeTypeRef = useRef<string>("audio/webm");
-  const bottomRef = useRef<HTMLDivElement>(null);
 
   const releaseMediaTracks = () => {
     mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
     mediaStreamRef.current = null;
   };
+
+  // Auto-resize textarea cleanly up to 160px
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
 
   useEffect(() => {
     return () => {
@@ -213,28 +212,6 @@ export function ChatInterface({
   }, []);
 
   useEffect(() => {
-    if (!listening) return;
-    const id = window.setInterval(() => {
-      setRecordingSeconds((prev) => {
-        const next = prev + 1;
-        if (next >= 60 && voiceEngine === "groq") {
-          try {
-            if (mediaRecorderRef.current?.state === "recording") {
-              mediaRecorderRef.current.stop();
-            }
-          } catch {
-            // Ignore
-          }
-          setListening(false);
-          return 60;
-        }
-        return next;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [listening, voiceEngine]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, sending]);
 
@@ -244,16 +221,28 @@ export function ChatInterface({
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  const stopSpeechRecognition = () => {
+  const appendTranscriptToInput = (text: string) => {
+    const cleaned = text.replace(/\s+/g, " ").trim();
+    if (!cleaned) return;
+    setInput((prev) => (prev ? `${prev.trimEnd()} ${cleaned}` : cleaned));
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  };
+
+  const stopSpeechRecognition = (): string => {
     try {
       recognitionRef.current?.stop();
     } catch {
-      // Ignore stop errors if already ended
+      // Ignore
     }
     setListening(false);
+    const collected = speechTranscriptRef.current;
+    speechTranscriptRef.current = "";
+    return collected;
   };
 
-  const startSpeechFallback = (lang: "en-IN" | "hi-IN") => {
+  const startSpeechFallback = () => {
     const w = window as unknown as {
       SpeechRecognition?: SpeechRecognitionConstructor;
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
@@ -261,32 +250,23 @@ export function ChatInterface({
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
       setError("Voice input works in Chrome, Edge, and Safari.");
-      setVoiceModeOpen(false);
       return;
     }
 
     setVoiceEngine("speech");
-    setVoiceModeOpen(true);
+    speechTranscriptRef.current = "";
 
     const recognition = new SpeechRec();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = lang;
+    recognition.lang = "en-IN";
 
     recognition.onresult = (event) => {
-      let finalStr = "";
-      let interimStr = "";
+      let combined = "";
       for (let i = 0; i < event.results.length; i++) {
-        const res = event.results[i];
-        const text = res[0]?.transcript ?? "";
-        if (res.isFinal) {
-          finalStr += text + " ";
-        } else {
-          interimStr += text;
-        }
+        combined += (event.results[i]?.[0]?.transcript ?? "") + " ";
       }
-      setVoiceFinalText(finalStr.trim());
-      setVoiceInterimText(interimStr.trim());
+      speechTranscriptRef.current = combined.trim();
     };
 
     recognition.onerror = (event) => {
@@ -298,11 +278,16 @@ export function ChatInterface({
         setError(
           "Microphone access was blocked. Allow microphone permission in your browser to use voice input."
         );
-        setVoiceModeOpen(false);
       }
     };
+
     recognition.onend = () => {
       setListening(false);
+      const leftover = speechTranscriptRef.current;
+      if (leftover) {
+        speechTranscriptRef.current = "";
+        appendTranscriptToInput(leftover);
+      }
     };
 
     recognitionRef.current = recognition;
@@ -347,30 +332,17 @@ export function ChatInterface({
     });
   };
 
-  const handleUseVoiceText = async () => {
+  const handleStopAndTranscribe = async () => {
     if (transcribing) return;
 
     if (voiceEngine === "speech") {
-      stopSpeechRecognition();
-      const combined = `${voiceFinalText} ${voiceInterimText}`
-        .replace(/\s+/g, " ")
-        .trim();
-
-      setVoiceModeOpen(false);
-      setVoiceFinalText("");
-      setVoiceInterimText("");
+      const text = stopSpeechRecognition();
       setRecordingSeconds(0);
-
-      if (combined) {
-        setInput((prev) => (prev ? `${prev.trimEnd()} ${combined}` : combined));
-      }
-
-      requestAnimationFrame(() => {
-        textareaRef.current?.focus();
-      });
+      appendTranscriptToInput(text);
       return;
     }
 
+    const durationAtStop = recordingSeconds;
     setListening(false);
     setTranscribing(true);
     setError(null);
@@ -379,10 +351,9 @@ export function ChatInterface({
       const audioBlob = await stopMediaRecorderAndGetBlob();
       mediaRecorderRef.current = null;
       mediaChunksRef.current = [];
+      setRecordingSeconds(0);
 
       if (!audioBlob || audioBlob.size === 0) {
-        setVoiceModeOpen(false);
-        setRecordingSeconds(0);
         return;
       }
 
@@ -392,8 +363,8 @@ export function ChatInterface({
           ? "ogg"
           : "webm";
       const formData = new FormData();
-      formData.append("audio", audioBlob, `voice-vent.${ext}`);
-      formData.append("durationSeconds", String(recordingSeconds));
+      formData.append("audio", audioBlob, `voice-note.${ext}`);
+      formData.append("durationSeconds", String(durationAtStop));
 
       const response = await fetch("/api/transcribe", {
         method: "POST",
@@ -401,7 +372,6 @@ export function ChatInterface({
       });
 
       if (response.status === 401) {
-        setVoiceModeOpen(false);
         onUnauthorized();
         return;
       }
@@ -409,15 +379,11 @@ export function ChatInterface({
       const data = await response.json();
       if (data.fallback) {
         setForceSpeechFallback(true);
-        setRecordingSeconds(0);
-        setVoiceFinalText("");
-        setVoiceInterimText("");
         if (speechSupported) {
-          startSpeechFallback(speechLang);
+          startSpeechFallback();
         } else {
-          setVoiceModeOpen(false);
           setError(
-            "Hinglish cloud transcription is unconfigured and browser voice input works in Chrome, Edge, and Safari."
+            "Cloud transcription is unconfigured and browser voice input works in Chrome, Edge, and Safari."
           );
         }
         return;
@@ -427,81 +393,62 @@ export function ChatInterface({
         throw new Error(data.error || "Could not transcribe voice note.");
       }
 
-      const transcript =
-        typeof data.transcript === "string"
-          ? data.transcript.replace(/\s+/g, " ").trim()
-          : "";
-
-      setVoiceModeOpen(false);
-      setRecordingSeconds(0);
-
-      if (transcript) {
-        setInput((prev) =>
-          prev ? `${prev.trimEnd()} ${transcript}` : transcript
-        );
+      if (typeof data.transcript === "string") {
+        appendTranscriptToInput(data.transcript);
       }
-
-      requestAnimationFrame(() => {
-        textareaRef.current?.focus();
-      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to transcribe voice note."
       );
-      setVoiceModeOpen(false);
-      setRecordingSeconds(0);
     } finally {
       setTranscribing(false);
     }
   };
 
+  useEffect(() => {
+    if (!listening) return;
+    const id = window.setInterval(() => {
+      setRecordingSeconds((prev) => {
+        const next = prev + 1;
+        if (next >= 60 && voiceEngine === "groq") {
+          void handleStopAndTranscribe();
+          return 60;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listening, voiceEngine]);
+
   const handleCancelVoice = () => {
-    stopSpeechRecognition();
+    speechTranscriptRef.current = "";
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Ignore
+    }
     try {
       if (mediaRecorderRef.current?.state === "recording") {
         mediaRecorderRef.current.onstop = null;
         mediaRecorderRef.current.stop();
       }
     } catch {
-      // Ignore stop errors
+      // Ignore
     }
     mediaRecorderRef.current = null;
     mediaChunksRef.current = [];
     releaseMediaTracks();
-    setVoiceModeOpen(false);
+    setListening(false);
     setTranscribing(false);
-    setVoiceFinalText("");
-    setVoiceInterimText("");
     setRecordingSeconds(0);
   };
 
-  const handleSpeechLangChange = (nextLang: "en-IN" | "hi-IN") => {
-    setSpeechLang(nextLang);
-    if (voiceEngine === "speech" && listening) {
-      stopSpeechRecognition();
-      requestAnimationFrame(() => {
-        startSpeechFallback(nextLang);
-      });
-    }
-  };
-
-  const toggleVoiceInput = async () => {
+  const handleMicClick = async () => {
     if (transcribing) return;
 
     if (listening) {
-      if (voiceEngine === "speech") {
-        stopSpeechRecognition();
-      } else {
-        try {
-          if (mediaRecorderRef.current?.state === "recording") {
-            mediaRecorderRef.current.stop();
-          }
-        } catch {
-          // Ignore
-        }
-        releaseMediaTracks();
-        setListening(false);
-      }
+      await handleStopAndTranscribe();
       return;
     }
 
@@ -511,15 +458,13 @@ export function ChatInterface({
     }
 
     setError(null);
-    setVoiceFinalText("");
-    setVoiceInterimText("");
     setRecordingSeconds(0);
 
     const shouldUseGroq =
       groqConfigured && !forceSpeechFallback && mediaRecorderSupported;
 
     if (!shouldUseGroq) {
-      startSpeechFallback(speechLang);
+      startSpeechFallback();
       return;
     }
 
@@ -546,16 +491,14 @@ export function ChatInterface({
         setListening(false);
         if (speechSupported) {
           setForceSpeechFallback(true);
-          startSpeechFallback(speechLang);
+          startSpeechFallback();
         } else {
-          setVoiceModeOpen(false);
           setError("Could not record audio from your microphone.");
         }
       };
 
       recorder.start(250);
       setVoiceEngine("groq");
-      setVoiceModeOpen(true);
       setListening(true);
     } catch (err) {
       releaseMediaTracks();
@@ -571,18 +514,81 @@ export function ChatInterface({
 
       if (speechSupported) {
         setForceSpeechFallback(true);
-        startSpeechFallback(speechLang);
+        startSpeechFallback();
       } else {
         setError("Voice input works in Chrome, Edge, and Safari.");
       }
     }
   };
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
-    if ((!trimmed && !imageDataUri) || sending) return;
+  const handleIncomingFiles = async (files: File[]) => {
+    if (files.length === 0) return;
+    const { added, error: prepError } = await prepareMultipleScreenshots(
+      files,
+      images.length
+    );
+    if (added.length > 0) {
+      setImages((prev) => [...prev, ...added]);
+    }
+    setError(prepError);
+  };
 
-    if (voiceModeOpen || listening) {
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+
+    const pastedImages: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.kind === "file" && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) pastedImages.push(file);
+      }
+    }
+
+    if (pastedImages.length > 0) {
+      e.preventDefault();
+      void handleIncomingFiles(pastedImages);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!sending) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (sending) return;
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (files.some((f) => f.type.startsWith("image/"))) {
+      void handleIncomingFiles(files);
+    }
+  };
+
+  const submitChatRequest = async ({
+    text,
+    attachedImages,
+    swapSenderReceiver = false,
+    clearComposer = true,
+  }: {
+    text: string;
+    attachedImages: string[];
+    swapSenderReceiver?: boolean;
+    clearComposer?: boolean;
+  }) => {
+    const trimmed = text.trim();
+    if ((!trimmed && attachedImages.length === 0) || sending) return;
+
+    if (clearComposer && listening) {
       handleCancelVoice();
     }
 
@@ -596,8 +602,9 @@ export function ChatInterface({
         body: JSON.stringify({
           profileId: profile.id,
           message: trimmed,
-          imageDataUri: imageDataUri ?? undefined,
-          persistImage,
+          images: attachedImages.length > 0 ? attachedImages : undefined,
+          persistImage: false,
+          swapSenderReceiver,
         }),
       });
 
@@ -616,128 +623,191 @@ export function ChatInterface({
         throw new Error(data.error || "Unable to analyze message right now.");
       }
 
-      setInput("");
-      setImageDataUri(null);
-      setPersistImage(false);
-      onDraftConsumed?.();
+      if (clearComposer) {
+        setInput("");
+        setImages([]);
+        onDraftConsumed?.();
+      }
 
       onMessageSent({
         userMessage: data.userMessage,
         assistantMessage: data.assistantMessage,
         cueAdded: Boolean(data.extractedCue),
         rateLimit: data.rateLimit,
+        sentImages: attachedImages,
+        sentText: trimmed,
+        swapped: swapSenderReceiver,
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong sending your message."
+        err instanceof Error
+          ? err.message
+          : "Something went wrong sending your message."
       );
     } finally {
       setSending(false);
     }
   };
 
+  const handleSend = () => {
+    void submitChatRequest({
+      text: input,
+      attachedImages: images,
+      swapSenderReceiver: false,
+      clearComposer: true,
+    });
+  };
+
+  const handleSwapAndReanalyze = async (
+    assistantMsgId: string,
+    precedingUserMsg: ChatMessageItem | undefined
+  ) => {
+    if (sending || swappingMsgId) return;
+
+    const sessionEntry = sessionImagesByAssistantId[assistantMsgId];
+    const fallbackImages =
+      sessionEntry?.images ??
+      precedingUserMsg?.imageDataUris ??
+      (precedingUserMsg?.imageDataUri ? [precedingUserMsg.imageDataUri] : []);
+
+    if (fallbackImages.length === 0) {
+      setError(
+        "Screenshots aren't stored after a page refresh for privacy — re-attach the screenshot(s) below to re-analyze."
+      );
+      return;
+    }
+
+    const nextSwapped = !(sessionEntry?.swapped ?? false);
+    const originalText =
+      sessionEntry?.userText ??
+      (precedingUserMsg &&
+      !precedingUserMsg.content.startsWith("[Uploaded ")
+        ? precedingUserMsg.content
+        : "");
+
+    setSwappingMsgId(assistantMsgId);
+    try {
+      await submitChatRequest({
+        text:
+          originalText ||
+          "Re-analyzing the attached screenshot(s) with swapped sender/receiver roles.",
+        attachedImages: fallbackImages,
+        swapSenderReceiver: nextSwapped,
+        clearComposer: false,
+      });
+    } finally {
+      setSwappingMsgId(null);
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend();
     }
   };
 
-  const handleQuickAction = (item: QuickActionPrompt) => {
-    if (item.action === "screenshot") {
+  const handleStarterChip = (chip: StarterChip) => {
+    if (chip.action === "screenshot") {
       screenshotInputRef.current?.click();
       return;
     }
-    if (item.prefill) {
-      setInput(item.prefill);
+    if (chip.prefill) {
+      setInput(chip.prefill);
       requestAnimationFrame(() => {
         const el = textareaRef.current;
         if (el) {
           el.focus();
-          const len = item.prefill!.length;
+          const len = chip.prefill!.length;
           el.setSelectionRange(len, len);
         }
       });
     }
   };
 
-  return (
-    <div className="flex flex-col flex-1 min-h-0">
-      {/* Scrollable Message Thread */}
-      <div className="flex-1 overflow-y-auto px-1 py-4 space-y-4">
-        {messages.length === 0 ? (
-          <div className="rounded-2xl border border-rose-100 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-base font-semibold text-[#2A161F]">
-                  Grounded perspective for {profile.nickname}
-                </h2>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#735562]">
-                  Stage:{" "}
-                  <span className="font-medium text-[#2A161F]">
-                    {STAGE_LABELS[profile.stage]}
-                  </span>{" "}
-                  · Goal:{" "}
-                  <span className="font-medium text-[#2A161F]">
-                    {GOAL_LABELS[profile.goal]}
-                  </span>
-                </p>
-                <p className="text-xs leading-relaxed text-[#735562]">
-                  Share what happened, dictate a quick voice note, or upload a
-                  chat screenshot. Dilwise separates facts from assumptions and
-                  tracks recurring patterns over time.
-                </p>
-              </div>
-            </div>
+  const canSend =
+    !sending &&
+    !transcribing &&
+    rateLimit?.remaining !== 0 &&
+    (Boolean(input.trim()) || images.length > 0);
 
-            <div className="space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-600">
-                Midnight Moment Quick Actions
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {MIDNIGHT_MOMENT_PROMPTS.map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleQuickAction(item)}
-                      disabled={sending}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/75 px-3.5 py-2 text-xs font-medium text-rose-800 hover:border-rose-300 hover:bg-rose-100/80 disabled:opacity-50 transition-colors"
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-rose-500" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Scrollable Conversation Canvas */}
+      <div className="flex-1 overflow-y-auto py-5 space-y-5">
+        {messages.length === 0 ? (
+          <div className="flex min-h-[55vh] flex-col items-center justify-center text-center px-2">
+            <div className="max-w-md space-y-5">
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-stone-900">
+                  What&apos;s going on with {profile.nickname}?
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-500">
+                  {STAGE_LABELS[profile.stage]} · Paste up to 5 screenshots,
+                  record a voice note, or type what happened.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {STARTER_CHIPS.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => handleStarterChip(chip)}
+                    disabled={sending}
+                    className="inline-flex h-9 items-center rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50 transition-colors"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, index) => {
             if (msg.role === "USER") {
+              const userImages =
+                msg.imageDataUris && msg.imageDataUris.length > 0
+                  ? msg.imageDataUris
+                  : msg.imageDataUri
+                    ? [msg.imageDataUri]
+                    : [];
+
               return (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-br-md bg-[#2A161F] px-4 py-3 text-sm text-white shadow-xs space-y-2">
-                    {msg.hasImage && (
-                      <div className="space-y-1.5">
-                        {msg.imageDataUri ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={msg.imageDataUri}
-                            alt="Uploaded chat screenshot"
-                            className="max-h-52 rounded-xl border border-rose-200/30 object-contain"
-                          />
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-rose-100">
-                            <ImageIcon className="h-3.5 w-3.5" />
-                            Screenshot analyzed (not stored)
-                          </span>
-                        )}
+                  <div className="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-br-md bg-stone-900 px-4 py-3 text-sm text-white space-y-2.5">
+                    {userImages.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {userImages.map((uri, imgIdx) => (
+                          <div
+                            key={imgIdx}
+                            className="relative overflow-hidden rounded-xl border border-white/15"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={uri}
+                              alt={`Screenshot ${imgIdx + 1}`}
+                              className="max-h-44 w-auto object-contain"
+                            />
+                            {userImages.length > 1 && (
+                              <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                {imgIdx + 1}
+                              </span>
+                            )}
+                          </div>
+                        ))}
                       </div>
+                    ) : (
+                      msg.hasImage && (
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-stone-200">
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          <span>
+                            {msg.imageCount && msg.imageCount > 1
+                              ? `${msg.imageCount} screenshots analyzed · not stored`
+                              : "Screenshot analyzed · not stored"}
+                          </span>
+                        </span>
+                      )
                     )}
                     <p className="whitespace-pre-wrap leading-relaxed">
                       {msg.content}
@@ -747,14 +817,36 @@ export function ChatInterface({
               );
             }
 
+            const precedingUserMsg =
+              index > 0 && messages[index - 1]?.role === "USER"
+                ? messages[index - 1]
+                : undefined;
+
+            const isScreenshotResponse = Boolean(
+              sessionImagesByAssistantId[msg.id] ||
+                precedingUserMsg?.hasImage ||
+                msg.analysis?.perspectiveNote
+            );
+
             if (msg.analysis) {
               return (
                 <div key={msg.id} className="w-full">
                   <CueAnalysisCard
                     analysis={msg.analysis}
                     messageId={msg.id}
+                    hasScreenshots={isScreenshotResponse}
+                    isSwappedPerspective={Boolean(
+                      sessionImagesByAssistantId[msg.id]?.swapped
+                    )}
+                    swapping={swappingMsgId === msg.id}
+                    onSwapPerspective={() =>
+                      void handleSwapAndReanalyze(msg.id, precedingUserMsg)
+                    }
                     onUnauthorized={onUnauthorized}
-                    onUseClarifyingPrompt={(prefix) => setInput(prefix)}
+                    onUseClarifyingPrompt={(prefix) => {
+                      setInput(prefix);
+                      requestAnimationFrame(() => textareaRef.current?.focus());
+                    }}
                   />
                 </div>
               );
@@ -763,7 +855,7 @@ export function ChatInterface({
             return (
               <div
                 key={msg.id}
-                className="rounded-2xl border border-rose-100 bg-white p-4 text-sm text-[#2A161F]"
+                className="max-w-[90%] text-sm leading-relaxed text-stone-800"
               >
                 {msg.content}
               </div>
@@ -772,260 +864,147 @@ export function ChatInterface({
         )}
 
         {sending && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-rose-100 bg-white px-4 py-3.5 text-sm text-[#735562] shadow-xs">
-            <Loader2 className="h-4 w-4 animate-spin text-rose-600" />
-            <span>
-              Weighing timeline context, separating facts from assumptions...
-            </span>
+          <div className="flex items-center gap-2.5 text-sm text-stone-500 px-1">
+            <Loader2 className="h-4 w-4 animate-spin text-rose-700" />
+            <span>Reading signals...</span>
           </div>
         )}
         <div ref={bottomRef} />
       </div>
 
-      {/* Composer */}
-      <div className="sticky bottom-0 border-t border-rose-100 bg-[#FFFBFB]/95 pt-3 pb-2 backdrop-blur-sm">
+      {/* Production-Grade Floating Composer */}
+      <div className="shrink-0 bg-[#FAF9F7] pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {error && (
-          <div className="mb-2 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {voiceModeOpen && (
-          <div className="mb-2.5 rounded-2xl border border-rose-200 bg-rose-50/85 p-3 shadow-xs space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2.5 w-2.5">
-                  {listening && (
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-                  )}
-                  <span
-                    className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                      listening ? "bg-rose-600" : "bg-rose-400"
-                    }`}
-                  />
-                </span>
-                <span className="text-xs font-semibold text-[#2A161F]">
-                  {transcribing
-                    ? "Transcribing..."
-                    : listening
-                      ? "Listening — talk it out"
-                      : recordingSeconds >= 60
-                        ? "60s limit reached"
-                        : "Voice note paused"}
-                </span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium tabular-nums text-rose-700 border border-rose-200/80">
-                  {formatDuration(recordingSeconds)}
-                </span>
-
-                {voiceEngine === "speech" && (
-                  <div
-                    role="group"
-                    aria-label="Voice recognition language"
-                    className="inline-flex rounded-full border border-rose-200 bg-white p-0.5 text-[10px] font-semibold"
-                  >
-                    {(["en-IN", "hi-IN"] as const).map((lang) => (
-                      <button
-                        key={lang}
-                        type="button"
-                        onClick={() => handleSpeechLangChange(lang)}
-                        className={`rounded-full px-2 py-0.5 transition-colors ${
-                          speechLang === lang
-                            ? "bg-rose-600 text-white"
-                            : "text-[#735562] hover:text-[#2A161F]"
-                        }`}
-                      >
-                        {lang.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCancelVoice}
-                  disabled={transcribing}
-                  className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] disabled:opacity-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUseVoiceText}
-                  disabled={transcribing}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-1 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 disabled:opacity-60 transition-all"
-                >
-                  {transcribing && <Loader2 className="h-3 w-3 animate-spin" />}
-                  <span>{transcribing ? "Transcribing..." : "Use text"}</span>
-                </button>
-              </div>
+          <div className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+              <span>{error}</span>
             </div>
-
-            <div className="max-h-24 overflow-y-auto rounded-xl border border-rose-100 bg-white/90 px-3 py-2 text-xs leading-relaxed text-[#2A161F]">
-              {transcribing ? (
-                <p className="italic text-[#735562]">
-                  Transcribing naturally in Hinglish / English...
-                </p>
-              ) : voiceEngine === "groq" ? (
-                <p className="text-[#735562]">
-                  Speak naturally in Hinglish or English (up to 60s). Tap{" "}
-                  <span className="font-semibold text-[#2A161F]">Use text</span>{" "}
-                  when done.
-                </p>
-              ) : voiceFinalText || voiceInterimText ? (
-                <p>
-                  <span>{voiceFinalText}</span>
-                  {voiceInterimText && (
-                    <span className="italic text-[#735562]">
-                      {voiceFinalText ? " " : ""}
-                      {voiceInterimText}
-                    </span>
-                  )}
-                </p>
-              ) : (
-                <p className="italic text-[#735562]">
-                  Speak freely — your words will appear here live...
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-
-        <ScreenshotPreviewBar
-          imageDataUri={imageDataUri}
-          persistImage={persistImage}
-          onImageChange={setImageDataUri}
-          onPersistToggle={setPersistImage}
-        />
-
-        {messages.length > 0 && (
-          <div className="mb-2 space-y-2">
             <button
               type="button"
-              onClick={() => setShowQuickPrompts((prev) => !prev)}
-              aria-expanded={showQuickPrompts}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:text-rose-700 transition-colors"
+              onClick={() => setError(null)}
+              aria-label="Dismiss error"
+              className="rounded p-0.5 text-red-600 hover:bg-red-100"
             >
-              <Sparkles className="h-3 w-3 text-rose-500" />
-              <span>Quick prompts</span>
-              {showQuickPrompts ? (
-                <ChevronUp className="h-3 w-3" />
-              ) : (
-                <ChevronDown className="h-3 w-3" />
-              )}
+              <X className="h-3.5 w-3.5" />
             </button>
-
-            {showQuickPrompts && (
-              <div className="flex flex-wrap gap-1.5">
-                {MIDNIGHT_MOMENT_PROMPTS.map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        handleQuickAction(item);
-                        setShowQuickPrompts(false);
-                      }}
-                      disabled={sending}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-medium text-rose-800 hover:border-rose-300 hover:bg-rose-100/80 disabled:opacity-50 transition-colors"
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-rose-500" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         )}
 
-        <div className="flex items-end gap-2">
-          <ScreenshotUploadButton
-            fileInputRef={screenshotInputRef}
-            onImageChange={(uri) => {
-              setError(null);
-              setImageDataUri(uri);
-            }}
-            onError={setError}
-            disabled={sending}
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={`rounded-2xl border bg-white shadow-sm transition-colors ${
+            isDragging
+              ? "border-rose-700 ring-2 ring-rose-500/20"
+              : "border-stone-200 focus-within:border-stone-300 focus-within:ring-2 focus-within:ring-rose-500/10"
+          }`}
+        >
+          {/* Numbered Multi-Image Thumbnail Strip Inside Top of Composer */}
+          <ScreenshotThumbnailStrip
+            images={images}
+            onRemove={(idx) =>
+              setImages((prev) => prev.filter((_, i) => i !== idx))
+            }
           />
 
-          <button
-            type="button"
-            onClick={toggleVoiceInput}
-            disabled={!voiceSupported || sending || transcribing}
-            title={
-              voiceSupported
-                ? listening
-                  ? "Pause voice recording"
-                  : "Talk it out in Hinglish or English"
-                : "Voice input works in Chrome, Edge, and Safari"
-            }
-            aria-label="Voice input"
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-              listening
-                ? "border-rose-400 bg-rose-100 text-rose-700 animate-pulse"
-                : "border-rose-100 bg-white text-[#735562] hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
-            }`}
-          >
-            {listening ? (
-              <MicOff className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </button>
-
+          {/* Auto-Expanding Textarea */}
           <textarea
             ref={textareaRef}
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
             disabled={sending}
             placeholder={
               listening
-                ? "Listening... speak clearly"
-                : `Describe what happened with ${profile.nickname}...`
+                ? "Listening..."
+                : transcribing
+                  ? "Transcribing voice note..."
+                  : `Message about ${profile.nickname}...`
             }
-            className="min-h-[42px] max-h-32 flex-1 resize-none rounded-xl border border-rose-100 bg-white px-3.5 py-2.5 text-sm text-[#2A161F] placeholder:text-[#735562]/60 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-100"
+            className="block w-full min-h-[44px] max-h-[160px] resize-none overflow-y-auto bg-transparent px-4 pt-3 pb-1.5 text-sm leading-relaxed text-stone-900 placeholder:text-stone-400 focus:outline-none disabled:opacity-60"
           />
 
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={
-              sending ||
-              rateLimit?.remaining === 0 ||
-              (!input.trim() && !imageDataUri)
-            }
-            aria-label="Send message"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs shadow-rose-200/80 hover:from-rose-600 hover:to-pink-700 disabled:opacity-40 transition-all"
-          >
-            {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-          </button>
-        </div>
+          {/* Minimal 3-Control Bottom Action Bar */}
+          <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
+            <div className="flex items-center gap-1">
+              <ScreenshotAttachButton
+                fileInputRef={screenshotInputRef}
+                currentCount={images.length}
+                onImagesAdded={(added) => {
+                  setImages((prev) => [...prev, ...added]);
+                }}
+                onError={setError}
+                disabled={sending}
+              />
 
-        {rateLimit && (
-          <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-[#735562]/80">
-            <span>Screenshots up to 4 MB · Voice input optional</span>
-            <span
-              className={
-                rateLimit.remaining <= 3
-                  ? "font-medium text-amber-700"
-                  : undefined
-              }
+              {listening ? (
+                <div className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-1">
+                  <span className="h-2 w-2 rounded-full bg-rose-700 animate-pulse" />
+                  <span className="text-xs font-medium tabular-nums text-rose-900">
+                    {formatDuration(recordingSeconds)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleStopAndTranscribe()}
+                    aria-label="Stop recording"
+                    title="Stop & transcribe"
+                    className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-lg bg-rose-700 text-white hover:bg-rose-800 transition-colors"
+                  >
+                    <Square className="h-2.5 w-2.5 fill-current" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelVoice}
+                    aria-label="Cancel recording"
+                    title="Discard voice note"
+                    className="flex h-6 w-6 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-stone-900 transition-colors"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleMicClick()}
+                  disabled={!voiceSupported || sending || transcribing}
+                  title={
+                    !voiceSupported
+                      ? "Voice input works in Chrome, Edge, and Safari"
+                      : transcribing
+                        ? "Transcribing..."
+                        : "Voice input"
+                  }
+                  aria-label="Voice input"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-40 transition-colors"
+                >
+                  {transcribing ? (
+                    <Loader2 className="h-[18px] w-[18px] animate-spin text-rose-700" />
+                  ) : (
+                    <Mic className="h-[18px] w-[18px]" />
+                  )}
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={!canSend}
+              aria-label="Send message"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-700 text-white hover:bg-rose-800 disabled:bg-stone-200 disabled:text-stone-400 transition-colors"
             >
-              {rateLimit.remaining} / {rateLimit.limit} daily messages left
-            </span>
+              {sending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowUp className="h-4 w-4" />
+              )}
+            </button>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -7,13 +7,13 @@ import {
   Database,
   History,
   Loader2,
-  LogOut,
   MessageCircle,
-  ShieldCheck,
+  PanelLeft,
 } from "lucide-react";
-import type {
-  RelationshipStageValue,
-  UserGoalValue,
+import {
+  STAGE_LABELS,
+  type RelationshipStageValue,
+  type UserGoalValue,
 } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -25,13 +25,11 @@ import type {
 } from "@/lib/types";
 import { ChatInterface } from "./ChatInterface";
 import { CueWiseLogo } from "./CueWiseLogo";
-import { FeedbackModalTrigger } from "./FeedbackModal";
 import { InstallBanner } from "./InstallBanner";
 import { PENDING_DRAFT_STORAGE_KEY } from "./LandingDemo";
-import { NotificationToggle } from "./NotificationToggle";
-import { PrivacyModalTrigger } from "./PrivacyModal";
-import { ProfileSwitcher } from "./ProfileSwitcher";
+import { GoalPillSelector, StagePillSelector } from "./StagePillSelector";
 import { TimelineView } from "./TimelineView";
+import { WorkspaceSidebar } from "./WorkspaceSidebar";
 
 export function CueWiseApp() {
   const router = useRouter();
@@ -46,6 +44,24 @@ export function CueWiseApp() {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [cues, setCues] = useState<CueItem[]>([]);
   const [activeTab, setActiveTab] = useState<"chat" | "timeline">("chat");
+
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Session-only screenshot memory keyed by assistantMessage.id so "Swap who's who"
+  // works on every screenshot analysis in the current session even when images aren't saved to DB.
+  const [sessionImagesByAssistantId, setSessionImagesByAssistantId] = useState<
+    Record<string, { images: string[]; userText: string; swapped: boolean }>
+  >({});
+
+  // Inline first-profile onboarding state when user has 0 profiles
+  const [onboardingName, setOnboardingName] = useState("");
+  const [onboardingStage, setOnboardingStage] =
+    useState<RelationshipStageValue>("TALKING_STAGE");
+  const [onboardingGoal, setOnboardingGoal] =
+    useState<UserGoalValue>("SEEK_CLARITY");
+  const [onboardingSubmitting, setOnboardingSubmitting] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
   const [loadingInit, setLoadingInit] = useState(true);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -307,13 +323,40 @@ export function CueWiseApp() {
     assistantMessage,
     cueAdded,
     rateLimit: nextRateLimit,
+    sentImages,
+    sentText,
+    swapped,
   }: {
     userMessage: ChatMessageItem;
     assistantMessage: ChatMessageItem;
     cueAdded: boolean;
     rateLimit?: DailyRateLimit;
+    sentImages?: string[];
+    sentText?: string;
+    swapped?: boolean;
   }) => {
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
+    const enrichedUserMsg: ChatMessageItem =
+      sentImages && sentImages.length > 0
+        ? {
+            ...userMessage,
+            imageDataUris: sentImages,
+            imageCount: sentImages.length,
+          }
+        : userMessage;
+
+    setMessages((prev) => [...prev, enrichedUserMsg, assistantMessage]);
+
+    if (sentImages && sentImages.length > 0) {
+      setSessionImagesByAssistantId((prev) => ({
+        ...prev,
+        [assistantMessage.id]: {
+          images: sentImages,
+          userText: sentText ?? "",
+          swapped: Boolean(swapped),
+        },
+      }));
+    }
+
     if (nextRateLimit) {
       setRateLimit(nextRateLimit);
     }
@@ -327,211 +370,267 @@ export function CueWiseApp() {
     }
   };
 
+  const handleOnboardingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = onboardingName.trim();
+    if (!trimmed) {
+      setOnboardingError("Please enter any name or nickname.");
+      return;
+    }
+    setOnboardingSubmitting(true);
+    setOnboardingError(null);
+    try {
+      await handleCreateProfile({
+        nickname: trimmed,
+        stage: onboardingStage,
+        goal: onboardingGoal,
+      });
+      setOnboardingName("");
+    } catch (err) {
+      setOnboardingError(
+        err instanceof Error ? err.message : "Could not create profile."
+      );
+    } finally {
+      setOnboardingSubmitting(false);
+    }
+  };
+
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FFFBFB] text-[#2A161F]">
-      {/* Top Header */}
-      <header className="sticky top-0 z-20 border-b border-rose-100 bg-[#FFFBFB]/90 backdrop-blur-md">
-        <div className="mx-auto max-w-3xl px-4 py-3 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <CueWiseLogo size="md" />
-              <div className="min-w-0">
-                <h1 className="text-base font-bold tracking-tight text-[#2A161F]">
+    <div className="flex h-dvh overflow-hidden bg-[#FAF9F7] text-stone-900">
+      <WorkspaceSidebar
+        profiles={profiles}
+        activeProfile={activeProfile}
+        activeTab={activeTab}
+        cuesCount={cues.length}
+        userEmail={userEmail}
+        signingOut={signingOut}
+        rateLimit={rateLimit}
+        vapidConfigured={health?.vapidConfigured ?? true}
+        desktopOpen={desktopSidebarOpen}
+        mobileOpen={mobileSidebarOpen}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        onCollapseDesktop={() => setDesktopSidebarOpen(false)}
+        onSelectProfile={handleSelectProfile}
+        onSelectTab={setActiveTab}
+        onCreateProfile={handleCreateProfile}
+        onUpdateProfile={handleUpdateProfile}
+        onDeleteProfile={handleDeleteProfile}
+        onSignOut={handleSignOut}
+        onUnauthorized={handleUnauthorized}
+        disabled={loadingInit}
+      />
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Minimal Top Header */}
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-stone-200/80 bg-[#FAF9F7]/95 px-3 sm:px-5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.innerWidth < 768) {
+                  setMobileSidebarOpen(true);
+                } else {
+                  setDesktopSidebarOpen((prev) => !prev);
+                }
+              }}
+              aria-label="Toggle navigation sidebar"
+              title="Toggle sidebar"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 hover:text-stone-900 transition-colors ${
+                desktopSidebarOpen ? "md:hidden" : ""
+              }`}
+            >
+              <PanelLeft className="h-4 w-4" />
+            </button>
+
+            {activeProfile ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="truncate text-sm font-semibold text-stone-900">
+                  {activeProfile.nickname}
+                </h1>
+                <span className="shrink-0 rounded-lg border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600">
+                  {STAGE_LABELS[activeProfile.stage]}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <CueWiseLogo size="sm" />
+                <h1 className="text-sm font-semibold text-stone-900">
                   Dilwise
                 </h1>
-                <p className="text-[11px] text-[#735562] truncate">
-                  Patterns over moments · Facts over assumptions
+              </div>
+            )}
+          </div>
+
+          {activeProfile && !dbError && (
+            <button
+              type="button"
+              onClick={() =>
+                setActiveTab((prev) => (prev === "chat" ? "timeline" : "chat"))
+              }
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+            >
+              {activeTab === "chat" ? (
+                <>
+                  <History className="h-3.5 w-3.5 text-stone-500" />
+                  <span>Patterns ({cues.length})</span>
+                </>
+              ) : (
+                <>
+                  <MessageCircle className="h-3.5 w-3.5 text-rose-700" />
+                  <span>Back to chat</span>
+                </>
+              )}
+            </button>
+          )}
+        </header>
+
+        {/* Workspace Content */}
+        <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-3 sm:px-5">
+          <InstallBanner />
+
+          {health && !health.azureConfigured && !dbError && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <div>
+                <p className="font-semibold">
+                  Azure AI Foundry credentials not detected
+                </p>
+                <p className="mt-0.5 text-amber-800">
+                  Missing{" "}
+                  <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+                    {health.azureMissing.join(", ")}
+                  </code>{" "}
+                  in <code className="font-mono">.env</code>.
                 </p>
               </div>
             </div>
+          )}
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <FeedbackModalTrigger onUnauthorized={handleUnauthorized} />
+          {loadingInit ? (
+            <div className="flex flex-1 items-center justify-center py-16">
+              <div className="flex items-center gap-2.5 text-sm text-stone-500">
+                <Loader2 className="h-5 w-5 animate-spin text-rose-700" />
+                <span>Loading workspace...</span>
+              </div>
+            </div>
+          ) : dbError ? (
+            <div className="my-8 rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-3">
+              <div className="flex items-center gap-2.5 text-stone-900">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                  <Database className="h-5 w-5" />
+                </div>
+                <h2 className="text-base font-semibold">
+                  PostgreSQL Connection Required
+                </h2>
+              </div>
+              <p className="text-sm leading-relaxed text-stone-600">{dbError}</p>
+              <button
+                type="button"
+                onClick={handleRetryConnection}
+                className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800 transition-colors"
+              >
+                Retry Connection
+              </button>
+            </div>
+          ) : !activeProfile ? (
+            <div className="flex flex-1 items-center justify-center py-6">
+              <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xs space-y-5">
+                <div className="flex items-center gap-3">
+                  <CueWiseLogo size="md" />
+                  <div>
+                    <h2 className="text-base font-semibold text-stone-900">
+                      Who are we reflecting on?
+                    </h2>
+                    <p className="text-xs text-stone-500">
+                      Enter any name or nickname to start privately.
+                    </p>
+                  </div>
+                </div>
 
-              <NotificationToggle
-                vapidConfigured={health?.vapidConfigured ?? true}
+                <form onSubmit={handleOnboardingSubmit} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="onboarding-name"
+                      className="block text-xs font-medium text-stone-700"
+                    >
+                      Name or Nickname
+                    </label>
+                    <input
+                      id="onboarding-name"
+                      type="text"
+                      value={onboardingName}
+                      onChange={(e) => setOnboardingName(e.target.value)}
+                      placeholder="Any name or alias (e.g., Alex, Crush #1, Maya)"
+                      maxLength={80}
+                      className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
+                    />
+                  </div>
+
+                  <StagePillSelector
+                    label="Relationship Stage"
+                    value={onboardingStage}
+                    onChange={setOnboardingStage}
+                    disabled={onboardingSubmitting}
+                  />
+
+                  <GoalPillSelector
+                    label="Your Current Goal"
+                    value={onboardingGoal}
+                    onChange={setOnboardingGoal}
+                    disabled={onboardingSubmitting}
+                  />
+
+                  {onboardingError && (
+                    <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {onboardingError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={onboardingSubmitting}
+                    className="w-full rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50 transition-colors"
+                  >
+                    {onboardingSubmitting ? "Creating..." : "Start Conversation"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          ) : loadingProfile ? (
+            <div className="flex flex-1 items-center justify-center py-16">
+              <Loader2 className="h-5 w-5 animate-spin text-rose-700" />
+            </div>
+          ) : activeTab === "chat" ? (
+            <ChatInterface
+              key={activeProfile.id}
+              profile={activeProfile}
+              messages={messages}
+              rateLimit={rateLimit}
+              groqConfigured={health?.groqConfigured ?? true}
+              initialDraft={pendingDraft}
+              sessionImagesByAssistantId={sessionImagesByAssistantId}
+              onDraftConsumed={() => setPendingDraft("")}
+              onRateLimitUpdate={setRateLimit}
+              onUnauthorized={handleUnauthorized}
+              onMessageSent={handleMessageSent}
+            />
+          ) : (
+            <div className="flex-1 overflow-y-auto py-4">
+              <TimelineView
+                profileId={activeProfile.id}
+                nickname={activeProfile.nickname}
+                cues={cues}
+                onCueAdded={(newCue) => setCues((prev) => [newCue, ...prev])}
+                onCueDeleted={(cueId) =>
+                  setCues((prev) => prev.filter((c) => c.id !== cueId))
+                }
                 onUnauthorized={handleUnauthorized}
               />
-
-              <PrivacyModalTrigger
-                className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-rose-500" />
-                <span>Private</span>
-              </PrivacyModalTrigger>
-
-              {userEmail && (
-                <span
-                  title={userEmail}
-                  className="hidden sm:inline-flex max-w-[150px] truncate rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562]"
-                >
-                  {userEmail}
-                </span>
-              )}
-
-              {userEmail && (
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  title="Sign out"
-                  className="inline-flex items-center gap-1 rounded-full border border-rose-100 bg-white px-2.5 py-1 text-[11px] font-medium text-[#735562] hover:bg-rose-50 hover:text-[#2A161F] disabled:opacity-50 transition-colors"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {!dbError && (
-            <ProfileSwitcher
-              profiles={profiles}
-              activeProfile={activeProfile}
-              onSelectProfile={handleSelectProfile}
-              onCreateProfile={handleCreateProfile}
-              onUpdateProfile={handleUpdateProfile}
-              onDeleteProfile={handleDeleteProfile}
-              disabled={loadingInit}
-            />
-          )}
-
-          {activeProfile && !dbError && (
-            <div className="flex rounded-xl border border-rose-100 bg-rose-50/60 p-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("chat")}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  activeTab === "chat"
-                    ? "bg-white text-[#2A161F] shadow-xs"
-                    : "text-[#735562] hover:text-[#2A161F]"
-                }`}
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span>Guided Chat</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("timeline")}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  activeTab === "timeline"
-                    ? "bg-white text-[#2A161F] shadow-xs"
-                    : "text-[#735562] hover:text-[#2A161F]"
-                }`}
-              >
-                <History className="h-3.5 w-3.5" />
-                <span>Timeline / Patterns ({cues.length})</span>
-              </button>
             </div>
           )}
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-4">
-        <InstallBanner />
-
-        {health && !health.azureConfigured && !dbError && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <div>
-              <p className="font-semibold">
-                Azure AI Foundry credentials not detected
-              </p>
-              <p className="mt-0.5 text-amber-800">
-                Missing{" "}
-                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
-                  {health.azureMissing.join(", ")}
-                </code>{" "}
-                in <code className="font-mono">.env</code>. You can still manage
-                profiles and log manual timeline cues, and AI analysis will
-                activate once credentials are added.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {loadingInit ? (
-          <div className="flex flex-1 items-center justify-center py-16">
-            <div className="flex items-center gap-2.5 text-sm text-[#735562]">
-              <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
-              <span>Loading your private workspace...</span>
-            </div>
-          </div>
-        ) : dbError ? (
-          <div className="my-8 rounded-2xl border border-rose-100 bg-white p-6 shadow-xs space-y-3">
-            <div className="flex items-center gap-2.5 text-[#2A161F]">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                <Database className="h-5 w-5" />
-              </div>
-              <h2 className="text-base font-semibold">
-                PostgreSQL Connection Required
-              </h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[#735562]">{dbError}</p>
-            <div className="rounded-xl bg-[#FFFBFB] border border-rose-100 p-3.5 text-xs text-[#2A161F] font-mono space-y-1">
-              <p>1. Copy .env.example to .env</p>
-              <p>2. Set DATABASE_URL=&quot;postgresql://...&quot;</p>
-              <p>3. Run: npx prisma db push</p>
-            </div>
-            <button
-              type="button"
-              onClick={handleRetryConnection}
-              className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-2 text-xs font-semibold text-white hover:from-rose-600 hover:to-pink-700 transition-all"
-            >
-              Retry Connection
-            </button>
-          </div>
-        ) : !activeProfile ? (
-          <div className="my-8 rounded-3xl border border-rose-100 bg-white p-6 sm:p-8 text-center shadow-xs space-y-4">
-            <div className="flex justify-center">
-              <CueWiseLogo size="lg" />
-            </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-lg font-semibold text-[#2A161F]">
-                Start with an anonymous profile
-              </h2>
-              <p className="text-sm leading-relaxed text-[#735562]">
-                Create a private profile using any nickname (like &ldquo;Alex&rdquo;
-                or &ldquo;Crush #1&rdquo;), pick your current stage and goal,
-                and explore behavioral patterns over time.
-              </p>
-            </div>
-            <p className="text-xs text-[#735562]/80">
-              Click <strong>New Profile</strong> above to begin. You can wipe a
-              profile and all its history anytime in one click.
-            </p>
-          </div>
-        ) : loadingProfile ? (
-          <div className="flex flex-1 items-center justify-center py-16">
-            <Loader2 className="h-5 w-5 animate-spin text-rose-600" />
-          </div>
-        ) : activeTab === "chat" ? (
-          <ChatInterface
-            key={activeProfile.id}
-            profile={activeProfile}
-            messages={messages}
-            rateLimit={rateLimit}
-            groqConfigured={health?.groqConfigured ?? true}
-            initialDraft={pendingDraft}
-            onDraftConsumed={() => setPendingDraft("")}
-            onRateLimitUpdate={setRateLimit}
-            onUnauthorized={handleUnauthorized}
-            onMessageSent={handleMessageSent}
-          />
-        ) : (
-          <TimelineView
-            profileId={activeProfile.id}
-            nickname={activeProfile.nickname}
-            cues={cues}
-            onCueAdded={(newCue) => setCues((prev) => [newCue, ...prev])}
-            onCueDeleted={(cueId) =>
-              setCues((prev) => prev.filter((c) => c.id !== cueId))
-            }
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
